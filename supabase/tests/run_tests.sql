@@ -90,6 +90,13 @@ exception when others then
 end $$;
 insert into t select 'resident gets empty pick list', (select count(*) = 0 from public.pick_list(1, current_date + 1));
 
+do $$ begin
+  perform public.reset_pin('00000000-0000-0000-0000-00000000000c', '1111');
+  insert into t values ('resident cannot reset PINs', false);
+exception when others then
+  insert into t values ('resident cannot reset PINs', true);
+end $$;
+
 -- 7. Pending resident cannot order.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 do $$ begin
@@ -111,6 +118,10 @@ insert into t select 'dues after unpaid delivery', (select unpaid_paise = 8700 f
 select public.mark_order((select id from public.orders limit 1), true, true, 'upi');
 insert into t select 'no dues after payment', (select count(*) = 0 from public.dues());
 update public.profiles set status = 'approved' where phone = '9000000003';
+select public.reset_pin('00000000-0000-0000-0000-00000000000b', '4321');
+insert into t select 'vendor resets PIN',
+  (select encrypted_password = extensions.crypt('hd-pin-4321', encrypted_password) from auth.users
+   where id = '00000000-0000-0000-0000-00000000000b');
 insert into t select 'vendor approves resident', (select status = 'approved' from public.profiles where phone = '9000000003');
 
 -- 9. Delivered order can no longer be edited by the resident.

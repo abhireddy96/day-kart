@@ -276,6 +276,30 @@ as $$
   order by pr.block, pr.flat;
 $$;
 
+-- Vendor sets a new 4-digit PIN for a resident who forgot theirs.
+-- Must match pinToPassword() in src/lib/util.ts.
+create extension if not exists pgcrypto with schema extensions;
+
+create or replace function public.reset_pin(p_user_id uuid, p_pin text)
+returns void
+language plpgsql security definer set search_path = public, extensions, auth
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only the vendor can do this';
+  end if;
+  if p_pin !~ '^[0-9]{4}$' then
+    raise exception 'PIN must be 4 digits';
+  end if;
+  if exists (select 1 from public.profiles where id = p_user_id and is_admin) then
+    raise exception 'Reset the vendor PIN from the Supabase dashboard';
+  end if;
+  update auth.users
+  set encrypted_password = extensions.crypt('hd-pin-' || p_pin, extensions.gen_salt('bf'))
+  where id = p_user_id;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Row level security
 -- ---------------------------------------------------------------------------
@@ -317,9 +341,17 @@ create policy "order items: read own or admin" on public.order_items
     or exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid())
   );
 
+-- Explicit grants (newer Supabase projects may not expose new tables by
+-- default). Row level security above still decides which rows each user sees.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+
 revoke execute on function public.mark_order(bigint, boolean, boolean, text) from anon;
 revoke execute on function public.pick_list(bigint, date) from anon;
 revoke execute on function public.dues() from anon;
+revoke execute on function public.reset_pin(uuid, text) from anon;
 revoke execute on function public.place_order(bigint, date, jsonb) from anon;
 
 -- ---------------------------------------------------------------------------

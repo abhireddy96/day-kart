@@ -1,0 +1,144 @@
+// Pure helpers shared by the screens. Everything date-related is in India
+// Standard Time (UTC+05:30, no daylight saving).
+
+import type { Slot } from './types'
+
+export const IST_OFFSET = '+05:30'
+
+/** "₹1,234" or "₹12.50" from paise. */
+export function formatRupees(paise: number): string {
+  const rupees = paise / 100
+  return '₹' + rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+/** Today's date in IST as YYYY-MM-DD. */
+export function todayIST(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+}
+
+/** Adds days to a YYYY-MM-DD date. */
+export function addDays(date: string, days: number): string {
+  const d = new Date(date + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The moment orders close for a slot on a delivery date. */
+export function cutoffFor(slot: Pick<Slot, 'cutoff_time' | 'cutoff_days_before'>, deliveryDate: string): Date {
+  const day = addDays(deliveryDate, -slot.cutoff_days_before)
+  return new Date(`${day}T${slot.cutoff_time.slice(0, 5)}:00${IST_OFFSET}`)
+}
+
+/** "6:00 AM" from "06:00:00". */
+export function formatTime(t: string): string {
+  const [h, m] = t.split(':').map(Number)
+  const suffix = h >= 12 ? 'PM' : 'AM'
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`
+}
+
+/** "Today", "Tomorrow" or "Wed 9 Dec". */
+export function formatDay(date: string, now: Date = new Date()): string {
+  const today = todayIST(now)
+  if (date === today) return 'Today'
+  if (date === addDays(today, 1)) return 'Tomorrow'
+  return new Date(date + 'T00:00:00Z').toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+  })
+}
+
+/** Cutoff shown to residents, e.g. "Order by 10:00 PM yesterday". */
+export function formatCutoff(cutoff: Date, now: Date = new Date()): string {
+  const day = todayIST(cutoff)
+  const time = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(cutoff).toUpperCase()
+  return `${time} ${formatDay(day, now).toLowerCase()}`
+}
+
+export interface SlotOption {
+  slot: Slot
+  date: string
+  cutoff: Date
+  key: string
+}
+
+/**
+ * Slots a resident can still order for, soonest first: every active slot on
+ * each of the next `days` days whose cutoff has not passed and that is not
+ * closed for that day.
+ */
+export function openSlotOptions(
+  slots: Slot[],
+  closures: { slot_id: number; delivery_date: string }[],
+  now: Date = new Date(),
+  days = 3,
+): SlotOption[] {
+  const today = todayIST(now)
+  const closed = new Set(closures.map(c => `${c.slot_id}:${c.delivery_date}`))
+  const out: SlotOption[] = []
+  for (let i = 0; i < days; i++) {
+    const date = addDays(today, i)
+    for (const slot of slots) {
+      if (!slot.active || closed.has(`${slot.id}:${date}`)) continue
+      const cutoff = cutoffFor(slot, date)
+      if (cutoff.getTime() > now.getTime()) {
+        out.push({ slot, date, cutoff, key: `${slot.id}:${date}` })
+      }
+    }
+  }
+  return out.sort((a, b) =>
+    a.date === b.date ? a.slot.delivery_start.localeCompare(b.slot.delivery_start) : a.date.localeCompare(b.date))
+}
+
+/** Sorts flats naturally: "B-2" before "B-10". */
+export function compareFlats(a: { block: string; flat: string }, b: { block: string; flat: string }): number {
+  const opts = { numeric: true, sensitivity: 'base' } as const
+  return a.block.localeCompare(b.block, undefined, opts) || a.flat.localeCompare(b.flat, undefined, opts)
+}
+
+/** Groups items by block, blocks and flats in natural order. */
+export function groupByBlock<T extends { block: string; flat: string }>(items: T[]): [string, T[]][] {
+  const sorted = [...items].sort(compareFlats)
+  const groups = new Map<string, T[]>()
+  for (const item of sorted) {
+    const list = groups.get(item.block) ?? []
+    list.push(item)
+    groups.set(item.block, list)
+  }
+  return [...groups.entries()]
+}
+
+/** Keeps only digits and the last 10 of them (drops +91 or a leading 0). */
+export function normalisePhone(input: string): string {
+  return input.replace(/\D/g, '').slice(-10)
+}
+
+export function isValidPhone(phone: string): boolean {
+  return /^[6-9]\d{9}$/.test(phone)
+}
+
+export function isValidPin(pin: string): boolean {
+  return /^\d{4}$/.test(pin)
+}
+
+// Supabase auth needs an email and a password of 6+ characters. We map the
+// phone number to an internal address (never emailed) and pad the PIN.
+// Override with VITE_LOGIN_EMAIL_DOMAIN if Supabase ever rejects this domain.
+const LOGIN_DOMAIN = (import.meta.env?.VITE_LOGIN_EMAIL_DOMAIN as string | undefined) || 'phone.homedeliver.app'
+
+export function phoneToEmail(phone: string): string {
+  return `${phone}@${LOGIN_DOMAIN}`
+}
+
+export function pinToPassword(pin: string): string {
+  return `hd-pin-${pin}`
+}
+
+/** Link that opens WhatsApp with a message ready to send to an Indian number. */
+export function whatsappLink(phone: string, message: string): string {
+  return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`
+}
