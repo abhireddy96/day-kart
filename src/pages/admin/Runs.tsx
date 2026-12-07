@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
 import type { Order, Product, Slot } from '../../lib/types'
+import { CheckIcon, PhoneIcon, productEmoji } from '../../components/Icons'
 import { addDays, cutoffFor, formatDay, formatRupees, formatTime, groupByBlock, todayIST } from '../../lib/util'
 
 interface PickRow { product_id: number; name: string; unit: string; quantity: number }
@@ -79,22 +80,29 @@ export default function Runs() {
     <main className="page">
       <h1>Delivery runs</h1>
       <div className="run-picker">
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} />
-        <select value={slotId ?? ''} onChange={e => setSlotId(Number(e.target.value))}>
-          {slots.map(s => <option key={s.id} value={s.id}>{s.name} ({formatTime(s.delivery_start)})</option>)}
-        </select>
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Delivery date" />
+        <div className="segmented" role="group" aria-label="Slot">
+          {slots.map(s => (
+            <button key={s.id} className={s.id === slotId ? 'active' : ''} onClick={() => setSlotId(s.id)}>
+              {s.name}<small>{formatTime(s.delivery_start)}</small>
+            </button>
+          ))}
+        </div>
       </div>
 
       {slot && date && (
-        <p className="muted">
-          {formatDay(date)} {slot.name.toLowerCase()} · {cutoffPassed ? 'orders closed' : 'orders still open, list may change'}
+        <p className={cutoffPassed ? 'run-status closed' : 'run-status open'}>
+          <span className="dot" /> {formatDay(date)} {slot.name.toLowerCase()} · {cutoffPassed ? 'orders closed, list is final' : 'orders still open, list may change'}
         </p>
       )}
 
       <div className="stats">
-        <div><strong>{orders.length}</strong><span>homes</span></div>
-        <div><strong>{delivered}/{orders.length}</strong><span>delivered</span></div>
-        <div><strong>{formatRupees(collected)}</strong><span>of {formatRupees(value)} collected</span></div>
+        <div><span>Homes</span><strong>{orders.length}</strong></div>
+        <div>
+          <span>Delivered</span><strong>{delivered}<small>/{orders.length}</small></strong>
+          <i className="meter"><b style={{ width: `${orders.length ? (delivered / orders.length) * 100 : 0}%` }} /></i>
+        </div>
+        <div><span>Collected</span><strong>{formatRupees(collected)}</strong><small className="muted">of {formatRupees(value)}</small></div>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -105,49 +113,52 @@ export default function Runs() {
       </div>
 
       {tab === 'pick' && (
-        pick.length === 0 ? <p className="muted">No orders for this run.</p> : (
-          <table className="pick">
-            <thead><tr><th>Item</th><th className="num">Qty</th></tr></thead>
-            <tbody>
-              {pick.map(r => (
-                <tr key={r.product_id}><td>{r.name} <span className="muted">{r.unit}</span></td><td className="num big-num">{r.quantity}</td></tr>
-              ))}
-            </tbody>
-          </table>
+        pick.length === 0 ? <div className="empty"><div className="status-emoji">📭</div><p>No orders for this run yet.</p></div> : (
+          <ul className="pick">
+            {pick.map(r => (
+              <li key={r.product_id}>
+                <span className="img-placeholder small" aria-hidden="true">{productEmoji(r.name)}</span>
+                <span className="info"><strong>{r.name}</strong><span className="muted">{r.unit}</span></span>
+                <span className="big-num">{r.quantity}</span>
+              </li>
+            ))}
+          </ul>
         )
       )}
 
       {tab === 'deliver' && (
-        groups.length === 0 ? <p className="muted">No orders for this run.</p> : groups.map(([block, list]) => (
+        groups.length === 0 ? <div className="empty"><div className="status-emoji">📭</div><p>No orders for this run yet.</p></div> : groups.map(([block, list]) => (
           <section key={block} className="block-group">
-            <h2>Block {block} <span className="muted">({list.length})</span></h2>
+            <h2>Block {block} <span className="count">{list.filter(o => o.status === 'delivered').length}/{list.length}</span></h2>
             <ul className="deliveries">
               {list.map(o => (
                 <li key={o.id} className={`card delivery ${o.status}`}>
                   <div className="order-head">
-                    <strong>{o.profiles.block}-{o.profiles.flat} · {o.profiles.name}</strong>
-                    <a href={`tel:${o.profiles.phone}`} className="small">Call</a>
+                    <span className="flat-tag">{o.profiles.block}-{o.profiles.flat}</span>
+                    <strong className="grow">{o.profiles.name}</strong>
+                    <a href={`tel:${o.profiles.phone}`} className="icon-btn" aria-label={`Call ${o.profiles.name}`}><PhoneIcon width={18} height={18} /></a>
                   </div>
-                  <ul className="items">
+                  <div className="chips">
                     {o.order_items.map(i => (
-                      <li key={i.product_id}>{i.quantity} × {products.get(i.product_id)?.name}</li>
+                      <span key={i.product_id} className="chip">{i.quantity} × {products.get(i.product_id)?.name}</span>
                     ))}
-                  </ul>
-                  <div className="order-total">{formatRupees(o.total_paise)}</div>
-                  <div className="actions">
+                  </div>
+                  <div className="delivery-foot">
+                    <strong>{formatRupees(o.total_paise)}</strong>
+                    {o.paid && <span className="status paid">Paid · {o.payment_method?.toUpperCase()}</span>}
+                  </div>
+                  <div className="action-grid">
                     {o.status !== 'delivered' ? (
-                      <button className="primary" onClick={() => mark(o, true, false)}>Delivered</button>
+                      <button className="primary" onClick={() => mark(o, true, false)}><CheckIcon width={18} height={18} /> Delivered</button>
                     ) : (
-                      <button className="secondary" onClick={() => mark(o, false, false)}>Undo delivered</button>
+                      <button className="done" onClick={() => mark(o, false, false)}><CheckIcon width={18} height={18} /> Delivered · undo</button>
                     )}
                     {o.paid ? (
-                      <button className="secondary" onClick={() => mark(o, o.status === 'delivered', false)}>
-                        Paid {o.payment_method?.toUpperCase()} · undo
-                      </button>
+                      <button className="secondary" onClick={() => mark(o, o.status === 'delivered', false)}>Mark unpaid</button>
                     ) : (
                       <>
-                        <button onClick={() => mark(o, true, true, 'cash')}>Paid cash</button>
-                        <button onClick={() => mark(o, true, true, 'upi')}>Paid UPI</button>
+                        <button className="pay" onClick={() => mark(o, true, true, 'cash')}>💵 Cash</button>
+                        <button className="pay" onClick={() => mark(o, true, true, 'upi')}>📱 UPI</button>
                       </>
                     )}
                   </div>

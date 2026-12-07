@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
 import type { Product } from '../../lib/types'
 import { formatRupees } from '../../lib/util'
+import { productEmoji } from '../../components/Icons'
 
 const empty = { name: '', unit: '', price: '', image_url: '', sort_order: '0' }
 
@@ -57,7 +58,7 @@ export default function Products() {
         <h1>Products</h1>
         <button className="primary" onClick={() => startEdit()}>Add item</button>
       </div>
-      <p className="muted small">Switch an item off when it is out of stock. Residents will not see it.</p>
+      <p className="muted small">Tap an item to edit it. Switch it off when it is out of stock and residents will not see it.</p>
 
       {editing !== null && (
         <form className="card form" onSubmit={save}>
@@ -79,15 +80,16 @@ export default function Products() {
 
       <ul className="admin-list">
         {products.map(p => (
-          <li key={p.id} className={p.active ? 'card' : 'card inactive'}>
-            <div>
+          <li key={p.id} className={p.active ? 'card product-row' : 'card product-row inactive'}>
+            {p.image_url ? <img className="thumb" src={p.image_url} alt="" /> : <span className="img-placeholder small" aria-hidden="true">{productEmoji(p.name)}</span>}
+            <button className="grow plain" onClick={() => startEdit(p)}>
               <strong>{p.name}</strong>
               <div className="muted small">{p.unit} · {formatRupees(p.price_paise)}</div>
-            </div>
-            <div className="actions">
-              <button onClick={() => toggle(p)}>{p.active ? 'In stock' : 'Out of stock'}</button>
-              <button className="secondary" onClick={() => startEdit(p)}>Edit</button>
-            </div>
+            </button>
+            <label className="switch" title={p.active ? 'In stock' : 'Out of stock'}>
+              <input type="checkbox" checked={p.active} onChange={() => toggle(p)} aria-label={`${p.name} in stock`} />
+              <span />
+            </label>
           </li>
         ))}
       </ul>

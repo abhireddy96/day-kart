@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { errorMessage, supabase } from '../lib/supabase'
 import type { Order, Product, Slot, SlotClosure } from '../lib/types'
+import { productEmoji, RepeatIcon, ClockIcon } from '../components/Icons'
 import { formatCutoff, formatDay, formatRupees, formatTime, openSlotOptions, todayIST } from '../lib/util'
 
 type Quantities = Record<number, number>
@@ -104,12 +104,12 @@ export default function OrderPage() {
   return (
     <main className="page">
       <header className="greeting">
-        <h1>Hi {profile?.name?.split(' ')[0]}</h1>
-        <p className="muted">Delivering to {profile?.block}-{profile?.flat}</p>
+        <p className="eyebrow">Delivering to {profile?.block}-{profile?.flat}</p>
+        <h1>Hi {profile?.name?.split(' ')[0]}, what do you need?</h1>
       </header>
 
       {options.length === 0 ? (
-        <div className="card"><p>No delivery slots are open right now. Please check back later.</p></div>
+        <div className="empty"><div className="status-emoji">🌤️</div><p>No delivery slots are open right now. Please check back later.</p></div>
       ) : (
         <>
           <section className="slot-picker" aria-label="Delivery slot">
@@ -117,8 +117,9 @@ export default function OrderPage() {
               const hasOrder = orders.some(x => x.slot_id === o.slot.id && x.delivery_date === o.date && x.status === 'placed')
               return (
                 <button key={o.key} className={o.key === current?.key ? 'slot active' : 'slot'} onClick={() => setSelected(o.key)}>
-                  <strong>{formatDay(o.date)} · {o.slot.name}</strong>
-                  <span>{formatTime(o.slot.delivery_start)}–{formatTime(o.slot.delivery_end)}</span>
+                  <span className="slot-day">{formatDay(o.date)}</span>
+                  <strong>{o.slot.name}</strong>
+                  <span className="slot-time">{formatTime(o.slot.delivery_start)}–{formatTime(o.slot.delivery_end)}</span>
                   {hasOrder && <span className="badge">Ordered</span>}
                 </button>
               )
@@ -126,45 +127,49 @@ export default function OrderPage() {
           </section>
 
           {current && (
-            <p className="cutoff">Order or change by <strong>{formatCutoff(current.cutoff, now)}</strong></p>
+            <p className="cutoff"><ClockIcon width={18} height={18} /> Order or change by <strong>{formatCutoff(current.cutoff, now)}</strong></p>
           )}
 
           {lastOrder && !existing && itemCount === 0 && (
-            <button className="secondary" onClick={repeatLast}>Repeat my last order</button>
+            <button className="repeat" onClick={repeatLast}><RepeatIcon width={18} height={18} /> Repeat my last order</button>
           )}
 
           <ul className="products">
             {products.map(p => (
-              <li key={p.id} className="product">
-                {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <div className="img-placeholder" />}
+              <li key={p.id} className={qty[p.id] ? 'product selected' : 'product'}>
+                {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <div className="img-placeholder" aria-hidden="true">{productEmoji(p.name)}</div>}
                 <div className="info">
                   <strong>{p.name}</strong>
-                  <span className="muted">{p.unit} · {formatRupees(p.price_paise)}</span>
+                  <span className="muted">{p.unit}</span>
+                  <span className="price">{formatRupees(p.price_paise)}</span>
                 </div>
-                <div className="stepper">
-                  <button aria-label={`Less ${p.name}`} onClick={() => change(p.id, -1)} disabled={!qty[p.id]}>−</button>
-                  <span>{qty[p.id] ?? 0}</span>
-                  <button aria-label={`More ${p.name}`} onClick={() => change(p.id, 1)}>+</button>
-                </div>
+                {qty[p.id] ? (
+                  <div className="stepper">
+                    <button aria-label={`Less ${p.name}`} onClick={() => change(p.id, -1)}>−</button>
+                    <span>{qty[p.id]}</span>
+                    <button aria-label={`More ${p.name}`} onClick={() => change(p.id, 1)}>+</button>
+                  </div>
+                ) : (
+                  <button className="add" onClick={() => change(p.id, 1)} aria-label={`Add ${p.name}`}>Add</button>
+                )}
               </li>
             ))}
           </ul>
 
           <div className="checkout">
             {message && <p className={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</p>}
-            <div className="checkout-row">
-              <div>
+            {(itemCount > 0 || existing) && <div className="checkout-row">
+              <div className="total">
+                <span className="muted small">{itemCount} {itemCount === 1 ? 'item' : 'items'} · pay on delivery</span>
                 <strong>{formatRupees(total)}</strong>
-                <span className="muted small"> · pay on delivery</span>
               </div>
               <button className="primary big" disabled={saving || (itemCount === 0 && !existing)} onClick={() => save(qty)}>
                 {saving ? 'Saving…' : existing ? (itemCount === 0 ? 'Cancel order' : 'Update order') : 'Place order'}
               </button>
-            </div>
+            </div>}
           </div>
         </>
       )}
-      <p className="center"><Link to="/orders">My orders and balance</Link></p>
     </main>
   )
 }

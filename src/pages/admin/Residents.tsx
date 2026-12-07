@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
 import type { Profile } from '../../lib/types'
+import { PhoneIcon, WhatsAppIcon } from '../../components/Icons'
 import { compareFlats, formatRupees, isValidPin, whatsappLink } from '../../lib/util'
 
 interface Due { user_id: string; name: string; phone: string; block: string; flat: string; unpaid_paise: number; unpaid_orders: number }
@@ -54,13 +55,13 @@ export default function Residents() {
 
       {pending.length > 0 && (
         <>
-          <h2>Waiting for approval ({pending.length})</h2>
+          <h2>Waiting for approval <span className="count warn">{pending.length}</span></h2>
           <ul className="admin-list">
             {pending.map(p => (
               <li key={p.id} className="card highlight">
                 <div>
-                  <strong>{p.block}-{p.flat} · {p.name}</strong>
-                  <div className="muted small">{p.phone}</div>
+                  <strong><span className="flat-tag">{p.block}-{p.flat}</span> {p.name}</strong>
+                  <div className="muted small">{p.phone} · new sign-up</div>
                 </div>
                 <div className="actions">
                   <button className="primary" onClick={() => setStatus(p, 'approved')}>Approve</button>
@@ -72,32 +73,32 @@ export default function Residents() {
         </>
       )}
 
-      <h2>Unpaid ({formatRupees(totalDue)})</h2>
+      <h2>Unpaid <span className="count due">{formatRupees(totalDue)}</span></h2>
       {dues.length === 0 ? <p className="muted">Everyone has paid.</p> : (
         <ul className="admin-list">
           {dues.map(d => (
             <li key={d.user_id} className="card">
               <div>
-                <strong>{d.block}-{d.flat} · {d.name}</strong>
-                <div className="muted small">{d.unpaid_orders} deliveries · {formatRupees(Number(d.unpaid_paise))}</div>
+                <strong><span className="flat-tag">{d.block}-{d.flat}</span> {d.name}</strong>
+                <div className="muted small">{d.unpaid_orders} deliveries · <b className="due-amt">{formatRupees(Number(d.unpaid_paise))}</b></div>
               </div>
-              <a className="button" target="_blank" rel="noreferrer"
+              <a className="button whatsapp" target="_blank" rel="noreferrer"
                 href={whatsappLink(d.phone, `Hi ${d.name}, a gentle reminder: ${formatRupees(Number(d.unpaid_paise))} is due for ${d.unpaid_orders} milk/bread deliveries. You can pay by cash or UPI. Thank you!`)}>
-                WhatsApp reminder
+                <WhatsAppIcon width={18} height={18} /> Remind
               </a>
             </li>
           ))}
         </ul>
       )}
 
-      <h2>All homes ({shown.length})</h2>
+      <h2>All homes <span className="count">{shown.length}</span></h2>
       <input className="search" placeholder="Search name, phone or flat" value={filter} onChange={e => setFilter(e.target.value)} />
       <ul className="admin-list">
         {shown.map(p => (
           <li key={p.id} className={p.status === 'blocked' ? 'card inactive' : 'card'}>
             <div>
-              <strong>{p.block}-{p.flat} · {p.name}{p.is_admin ? ' (vendor)' : ''}</strong>
-              <div className="muted small"><a href={`tel:${p.phone}`}>{p.phone}</a> · {p.status}</div>
+              <strong><span className="flat-tag">{p.block}-{p.flat}</span> {p.name}{p.is_admin ? ' · vendor' : ''}</strong>
+              <div className="muted small"><a href={`tel:${p.phone}`}><PhoneIcon width={13} height={13} /> {p.phone}</a>{p.status === 'blocked' ? ' · paused' : ''}</div>
             </div>
             {!p.is_admin && (
               <div className="actions">

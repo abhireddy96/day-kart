@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/supabase'
 import { isValidPhone, isValidPin, normalisePhone } from '../lib/util'
+import { Logo } from '../components/Icons'
 
 export default function Login() {
   const { signIn, signUp } = useAuth()
@@ -37,53 +38,68 @@ export default function Login() {
   }
 
   return (
-    <main className="page narrow">
-      <h1 className="brand">Home Deliver</h1>
-      <p className="muted">Milk, bread and daily essentials, delivered to your door.</p>
+    <div className="auth">
+      <section className="hero">
+        <Logo size={56} />
+        <h1>Home Deliver</h1>
+        <p>Fresh milk, bread and daily essentials, delivered to your door every morning and evening.</p>
+        <ul className="hero-points">
+          <li><span>🌙</span>Order by 10 PM</li>
+          <li><span>🥛</span>At your door by 7:30 AM</li>
+          <li><span>💵</span>Pay cash or UPI</li>
+        </ul>
+      </section>
 
-      <div className="tabs">
-        <button className={mode === 'signin' ? 'tab active' : 'tab'} onClick={() => setMode('signin')}>Sign in</button>
-        <button className={mode === 'signup' ? 'tab active' : 'tab'} onClick={() => setMode('signup')}>New here</button>
-      </div>
+      <main className="auth-card">
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'tab active' : 'tab'} onClick={() => { setMode('signin'); setError('') }}>Sign in</button>
+          <button role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'tab active' : 'tab'} onClick={() => { setMode('signup'); setError('') }}>New here</button>
+        </div>
 
-      <form onSubmit={submit} className="card form">
-        <label>
-          Mobile number
-          <input inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98xxxxxxxx" />
-        </label>
-        <label>
-          4-digit PIN
-          <input inputMode="numeric" type="password" maxLength={4} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} />
-        </label>
-        {mode === 'signup' && (
-          <>
-            <label>
-              Repeat PIN
-              <input inputMode="numeric" type="password" maxLength={4} value={pin2} onChange={e => setPin2(e.target.value.replace(/\D/g, ''))} />
-            </label>
-            <label>
-              Your name
-              <input autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
-            </label>
-            <div className="row">
-              <label>
-                Block / tower
-                <input value={block} onChange={e => setBlock(e.target.value)} placeholder="B" />
-              </label>
-              <label>
-                Flat / villa no.
-                <input value={flat} onChange={e => setFlat(e.target.value)} placeholder="204" />
-              </label>
+        <form onSubmit={submit} className="form">
+          <label>
+            Mobile number
+            <div className="input-prefix">
+              <span>+91</span>
+              <input inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98xxxxxxxx" />
             </div>
-          </>
-        )}
-        {error && <p className="error">{error}</p>}
-        <button className="primary big" disabled={busy}>
-          {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
-        </button>
-        {mode === 'signin' && <p className="muted small">Forgot your PIN? Ask the vendor to reset it.</p>}
-      </form>
-    </main>
+          </label>
+          <label>
+            4-digit PIN
+            <input className="pin-input" inputMode="numeric" type="password" maxLength={4} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
+          </label>
+          {mode === 'signup' && (
+            <>
+              <label>
+                Repeat PIN
+                <input className="pin-input" inputMode="numeric" type="password" maxLength={4} value={pin2} onChange={e => setPin2(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
+              </label>
+              <label>
+                Your name
+                <input autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Asha Rao" />
+              </label>
+              <div className="row">
+                <label>
+                  Block / tower
+                  <input value={block} onChange={e => setBlock(e.target.value)} placeholder="B" />
+                </label>
+                <label>
+                  Flat / villa no.
+                  <input value={flat} onChange={e => setFlat(e.target.value)} placeholder="204" />
+                </label>
+              </div>
+            </>
+          )}
+          {error && <p className="error">{error}</p>}
+          <button className="primary big" disabled={busy}>
+            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          </button>
+          <p className="muted small center">
+            {mode === 'signin' ? 'Forgot your PIN? Ask the vendor to reset it.' : 'The vendor confirms each new home once before your first order.'}
+          </p>
+        </form>
+      </main>
+    </div>
   )
 }

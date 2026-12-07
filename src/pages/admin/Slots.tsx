@@ -62,8 +62,9 @@ export default function Slots() {
         <div key={s.id} className="card form">
           <div className="title-row">
             <input className="inline-title" value={s.name} onChange={e => update(s.id, { name: e.target.value })} />
-            <label className="check">
-              <input type="checkbox" checked={s.active} onChange={e => update(s.id, { active: e.target.checked })} /> Running
+            <label className="switch" title={s.active ? 'Running' : 'Paused'}>
+              <input type="checkbox" checked={s.active} onChange={e => update(s.id, { active: e.target.checked })} aria-label={`${s.name} running`} />
+              <span />
             </label>
           </div>
           <div className="row">
@@ -80,7 +81,7 @@ export default function Slots() {
               </select>
             </label>
           </div>
-          <p className="muted small">
+          <p className="hint">
             Residents see: delivery {formatTime(s.delivery_start)}–{formatTime(s.delivery_end)}, order by {formatTime(s.cutoff_time)} {s.cutoff_days_before ? 'the day before' : 'the same day'}.
           </p>
           <button className="primary" onClick={() => saveSlot(s)}>Save {s.name}</button>
