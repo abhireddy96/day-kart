@@ -62,8 +62,14 @@ Any static host works. With **Cloudflare Pages** or **Vercel**:
 | Weekly | **Residents > Unpaid**: send WhatsApp reminders. |
 | Holidays | **Slots > No-delivery days**. |
 
+Anyone can change their own PIN from **PIN** in the top bar (it asks for the current PIN).
 A resident who forgets their PIN: **Residents > Reset PIN**, then tell them the new PIN.
-If the vendor forgets theirs, reset it in Supabase **Authentication > Users**.
+If the vendor forgets theirs, run this in the Supabase SQL editor with the vendor's number and a new PIN:
+
+```sql
+update auth.users set encrypted_password = extensions.crypt('hd-pin-' || '4321', extensions.gen_salt('bf'))
+where id = (select id from public.profiles where phone = '9876543210');
+```
 
 ## Ordering rules
 

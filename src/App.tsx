@@ -9,6 +9,7 @@ import Runs from './pages/admin/Runs'
 import Products from './pages/admin/Products'
 import Slots from './pages/admin/Slots'
 import Residents from './pages/admin/Residents'
+import ChangePin from './pages/ChangePin'
 
 function Shell() {
   const { session, profile, loading, signOut } = useAuth()
@@ -43,6 +44,7 @@ function Shell() {
             <NavLink to="/orders">My orders</NavLink>
           </>
         )}
+        <NavLink to="/pin" className="small-link">PIN</NavLink>
         <button className="link" onClick={() => signOut()}>Sign out</button>
       </nav>
       <Routes>
@@ -52,12 +54,14 @@ function Shell() {
             <Route path="/admin/residents" element={<Residents />} />
             <Route path="/admin/products" element={<Products />} />
             <Route path="/admin/slots" element={<Slots />} />
+            <Route path="/pin" element={<ChangePin />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </>
         ) : (
           <>
             <Route path="/" element={<OrderPage />} />
             <Route path="/orders" element={<MyOrders />} />
+            <Route path="/pin" element={<ChangePin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
         )}

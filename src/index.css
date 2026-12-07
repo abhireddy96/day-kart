@@ -93,7 +93,8 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px
 }
 .topnav a { color: #d8eee1; text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 8px; font-weight: 600; white-space: nowrap; }
 .topnav a.active { background: rgb(255 255 255 / 0.18); color: #fff; }
-.topnav .link { margin-left: auto; color: #d8eee1; font-size: 0.85rem; white-space: nowrap; }
+.topnav .small-link { margin-left: auto; font-size: 0.85rem; font-weight: 500; }
+.topnav .link { color: #d8eee1; font-size: 0.85rem; white-space: nowrap; }
 
 /* Resident ordering */
 .greeting h1 { margin-bottom: 0; }
