@@ -12,7 +12,7 @@ export default defineConfig({
         name: 'Home Deliver',
         short_name: 'Home Deliver',
         description: 'Order milk, bread and daily essentials for delivery to your home.',
-        theme_color: '#1f6f4a',
+        theme_color: '#0b4ea2',
         background_color: '#f6f7f4',
         display: 'standalone',
         start_url: '/',

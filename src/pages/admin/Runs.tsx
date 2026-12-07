@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
 import type { Order, Product, Slot } from '../../lib/types'
 import { CheckIcon, PhoneIcon, productEmoji } from '../../components/Icons'
-import { addDays, cutoffFor, formatDay, formatRupees, formatTime, groupByBlock, todayIST } from '../../lib/util'
+import { productLabel, addDays, cutoffFor, formatDay, formatRupees, formatTime, groupByBlock, todayIST } from '../../lib/util'
 
 interface PickRow { product_id: number; name: string; unit: string; quantity: number }
 type RunOrder = Order & { profiles: { name: string; phone: string; block: string; flat: string } }
@@ -140,7 +140,7 @@ export default function Runs() {
                   </div>
                   <div className="chips">
                     {o.order_items.map(i => (
-                      <span key={i.product_id} className="chip">{i.quantity} × {products.get(i.product_id)?.name}</span>
+                      <span key={i.product_id} className="chip">{i.quantity} × {productLabel(products.get(i.product_id))}</span>
                     ))}
                   </div>
                   <div className="delivery-foot">

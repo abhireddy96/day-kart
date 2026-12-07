@@ -48,7 +48,7 @@ export const WhatsAppIcon = (p: P) => (
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" rx="120" fill="#1f6f4a" />
+      <rect width="512" height="512" rx="120" fill="#0b4ea2" />
       <path d="M196 120h120v40l28 56v196a20 20 0 0 1-20 20H188a20 20 0 0 1-20-20V216l28-56z" fill="#fff" />
       <rect x="168" y="260" width="176" height="80" fill="#f4c95d" />
       <rect x="196" y="96" width="120" height="32" rx="8" fill="#fff" />

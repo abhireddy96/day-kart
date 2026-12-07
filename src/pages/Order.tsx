@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth'
 import { errorMessage, supabase } from '../lib/supabase'
 import type { Order, Product, Slot, SlotClosure } from '../lib/types'
 import { productEmoji, RepeatIcon, ClockIcon } from '../components/Icons'
-import { formatCutoff, formatDay, formatRupees, formatTime, openSlotOptions, todayIST } from '../lib/util'
+import { formatCutoff, formatDay, formatRupees, formatTime, groupProducts, openSlotOptions, todayIST } from '../lib/util'
 
 type Quantities = Record<number, number>
 
@@ -19,6 +19,7 @@ export default function OrderPage() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [now, setNow] = useState(() => new Date())
+  const [category, setCategory] = useState('All')
 
   const load = useCallback(async () => {
     const today = todayIST()
@@ -56,6 +57,9 @@ export default function OrderPage() {
     setQty(q)
     setMessage(null)
   }, [current?.key, existing?.id, existing?.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const groups = useMemo(() => groupProducts(products), [products])
+  const shownGroups = category === 'All' ? groups : groups.filter(g => g.category === category)
 
   const lastOrder = orders.find(o => o.status !== 'cancelled' && o.order_items.length > 0)
   const total = products.reduce((sum, p) => sum + (qty[p.id] ?? 0) * p.price_paise, 0)
@@ -134,27 +138,55 @@ export default function OrderPage() {
             <button className="repeat" onClick={repeatLast}><RepeatIcon width={18} height={18} /> Repeat my last order</button>
           )}
 
-          <ul className="products">
-            {products.map(p => (
-              <li key={p.id} className={qty[p.id] ? 'product selected' : 'product'}>
-                {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <div className="img-placeholder" aria-hidden="true">{productEmoji(p.name)}</div>}
-                <div className="info">
-                  <strong>{p.name}</strong>
-                  <span className="muted">{p.unit}</span>
-                  <span className="price">{formatRupees(p.price_paise)}</span>
-                </div>
-                {qty[p.id] ? (
-                  <div className="stepper">
-                    <button aria-label={`Less ${p.name}`} onClick={() => change(p.id, -1)}>−</button>
-                    <span>{qty[p.id]}</span>
-                    <button aria-label={`More ${p.name}`} onClick={() => change(p.id, 1)}>+</button>
-                  </div>
-                ) : (
-                  <button className="add" onClick={() => change(p.id, 1)} aria-label={`Add ${p.name}`}>Add</button>
-                )}
-              </li>
-            ))}
-          </ul>
+          {groups.length > 1 && (
+            <nav className="category-chips" aria-label="Categories">
+              {['All', ...groups.map(g => g.category)].map(c => (
+                <button key={c} className={c === category ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>
+              ))}
+            </nav>
+          )}
+
+          {products.length === 0 && <div className="empty"><div className="status-emoji">🥛</div><p>The vendor has not added items yet.</p></div>}
+
+          {shownGroups.map(g => (
+            <section key={g.category} className="category">
+              <h2 className="category-title">{g.category}</h2>
+              <ul className="products">
+                {g.items.map(item => {
+                  const picked = item.sizes.some(p => qty[p.id])
+                  const photo = item.sizes.find(p => p.image_url)?.image_url
+                  return (
+                    <li key={item.name} className={picked ? 'product selected' : 'product'}>
+                      <div className="product-top">
+                        {photo ? <img src={photo} alt="" loading="lazy" /> : <div className="img-placeholder" aria-hidden="true">{productEmoji(item.name)}</div>}
+                        <div className="info">
+                          <strong>{item.name}</strong>
+                          <span className="muted">{item.sizes.length > 1 ? `${item.sizes.length} sizes` : item.sizes[0].unit}</span>
+                        </div>
+                      </div>
+                      <ul className="sizes">
+                        {item.sizes.map(p => (
+                          <li key={p.id} className={qty[p.id] ? 'size picked' : 'size'}>
+                            <span className="size-unit">{p.unit}</span>
+                            <span className="price">{formatRupees(p.price_paise)}</span>
+                            {qty[p.id] ? (
+                              <div className="stepper">
+                                <button aria-label={`Less ${p.name} ${p.unit}`} onClick={() => change(p.id, -1)}>−</button>
+                                <span>{qty[p.id]}</span>
+                                <button aria-label={`More ${p.name} ${p.unit}`} onClick={() => change(p.id, 1)}>+</button>
+                              </div>
+                            ) : (
+                              <button className="add" onClick={() => change(p.id, 1)} aria-label={`Add ${p.name} ${p.unit}`}>Add</button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
 
           <div className="checkout">
             {message && <p className={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</p>}

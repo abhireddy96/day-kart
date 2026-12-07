@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Slot } from './types'
 import {
-  addDays, cutoffFor, formatRupees, formatTime, groupByBlock, isValidPhone, normalisePhone,
+  addDays, cutoffFor, formatRupees, formatTime, groupByBlock, groupProducts, isValidPhone, normalisePhone,
   openSlotOptions, todayIST,
 } from './util'
 
@@ -76,5 +76,19 @@ describe('groupByBlock', () => {
       { block: 'B', flat: '10' }, { block: 'A', flat: '2' }, { block: 'B', flat: '2' }, { block: 'A', flat: '11' },
     ])
     expect(groups.map(([b, l]) => [b, l.map(x => x.flat)])).toEqual([['A', ['2', '11']], ['B', ['2', '10']]])
+  })
+})
+
+describe('groupProducts', () => {
+  it('puts sizes of one item together under its category, milk first', () => {
+    const groups = groupProducts([
+      { id: 1, name: 'Ghee jar', unit: '200 ml', category: 'Ghee' },
+      { id: 2, name: 'Toned milk', unit: '500 ml', category: 'Milk' },
+      { id: 3, name: 'Toned milk ', unit: '1 L', category: 'Milk' },
+      { id: 4, name: 'Rusk', unit: '200 g', category: '' },
+    ])
+    expect(groups.map(g => g.category)).toEqual(['Milk', 'Ghee', 'Other'])
+    expect(groups[0].items).toHaveLength(1)
+    expect(groups[0].items[0].sizes.map(s => s.id)).toEqual([2, 3])
   })
 })

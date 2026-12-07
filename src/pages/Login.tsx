@@ -42,7 +42,7 @@ export default function Login() {
       <section className="hero">
         <Logo size={56} />
         <h1>Home Deliver</h1>
-        <p>Fresh milk, bread and daily essentials, delivered to your door every morning and evening.</p>
+        <p>Fresh Nandini milk, curd, paneer and ghee from your local dealer, delivered to your door every morning and evening.</p>
         <ul className="hero-points">
           <li><span>🌙</span>Order by 10 PM</li>
           <li><span>🥛</span>At your door by 7:30 AM</li>

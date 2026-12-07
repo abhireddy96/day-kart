@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Order, Product, Slot } from '../lib/types'
-import { formatDay, formatRupees } from '../lib/util'
+import { productLabel, formatDay, formatRupees } from '../lib/util'
 
 export default function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([])
@@ -51,7 +51,7 @@ export default function MyOrders() {
             <ul className="items">
               {o.order_items.map(i => (
                 <li key={i.product_id}>
-                  <span>{i.quantity} × {products.get(i.product_id)?.name ?? 'Item'}</span>
+                  <span>{i.quantity} × {productLabel(products.get(i.product_id))}</span>
                   <span className="muted">{formatRupees(i.quantity * i.price_paise)}</span>
                 </li>
               ))}

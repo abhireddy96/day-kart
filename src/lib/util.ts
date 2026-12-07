@@ -142,3 +142,36 @@ export function pinToPassword(pin: string): string {
 export function whatsappLink(phone: string, message: string): string {
   return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`
 }
+
+/** Order in which categories are shown; anything else follows alphabetically. */
+export const CATEGORY_ORDER = ['Milk', 'Curd', 'Paneer', 'Butter', 'Ghee', 'Bakery', 'Other']
+
+export interface ProductGroup<P> { name: string; category: string; sizes: P[] }
+
+/**
+ * Puts pack sizes of the same item together (rows that share a name), and the
+ * items under their category. Keeps each list in the given order.
+ */
+export function groupProducts<P extends { name: string; category?: string | null }>(products: P[]) {
+  const byCategory = new Map<string, Map<string, ProductGroup<P>>>()
+  for (const p of products) {
+    const category = p.category?.trim() || 'Other'
+    if (!byCategory.has(category)) byCategory.set(category, new Map())
+    const items = byCategory.get(category)!
+    const key = p.name.trim().toLowerCase()
+    if (!items.has(key)) items.set(key, { name: p.name.trim(), category, sizes: [] })
+    items.get(key)!.sizes.push(p)
+  }
+  const rank = (c: string) => {
+    const i = CATEGORY_ORDER.indexOf(c)
+    return i === -1 ? CATEGORY_ORDER.length - 1 : i
+  }
+  return [...byCategory.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([category, items]) => ({ category, items: [...items.values()] }))
+}
+
+/** "Toned milk 500 ml" for lists where the size matters. */
+export function productLabel(p?: { name: string; unit: string }) {
+  return p ? `${p.name} ${p.unit}` : 'Item'
+}

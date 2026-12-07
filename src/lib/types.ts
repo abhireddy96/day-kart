@@ -17,6 +17,7 @@ export interface Product {
   image_url: string | null
   active: boolean
   sort_order: number
+  category: string
 }
 
 export interface Slot {
