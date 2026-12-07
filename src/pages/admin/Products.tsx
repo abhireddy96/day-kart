@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { errorMessage, supabase } from '../../lib/supabase'
 import type { Product } from '../../lib/types'
 import { CATEGORY_ORDER, formatRupees, groupProducts } from '../../lib/util'
@@ -11,6 +12,17 @@ export default function Products() {
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState(empty)
   const [error, setError] = useState('')
+  const [params, setParams] = useSearchParams()
+  const fromRequest = params.get('request')
+
+  // Opened from a resident's request: start a new item with its name.
+  useEffect(() => {
+    const name = params.get('new')
+    if (name) {
+      setEditing('new')
+      setForm(f => ({ ...f, category: 'Other', name }))
+    }
+  }, [params])
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('products').select('*').order('sort_order').order('name')
@@ -66,6 +78,12 @@ export default function Products() {
       ? await supabase.from('products').insert(row)
       : await supabase.from('products').update(row).eq('id', editing!)
     if (error) return setError(errorMessage(error))
+    if (editing === 'new' && fromRequest) {
+      await supabase.from('item_requests').update({
+        status: 'added', vendor_reply: `Added: ${row.name} ${row.unit}. You can order it now.`, updated_at: new Date().toISOString(),
+      }).eq('id', Number(fromRequest))
+      setParams({})
+    }
     setEditing(null)
     await load()
   }
@@ -86,6 +104,7 @@ export default function Products() {
       {editing !== null && (
         <form className="card form" onSubmit={save}>
           <h2>{editing === 'new' ? 'New item or size' : 'Edit size'}</h2>
+          {fromRequest && editing === 'new' && <p className="hint">From a resident's request. Saving tells them it's available.</p>}
           <div className="row">
             <label>Category
               <input list="categories" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Milk" />
@@ -103,7 +122,7 @@ export default function Products() {
           {error && <p className="error">{error}</p>}
           <div className="actions">
             <button className="primary">Save</button>
-            <button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</button>
+            <button type="button" className="secondary" onClick={() => { setEditing(null); if (fromRequest) setParams({}) }}>Cancel</button>
             {editing !== 'new' && <button type="button" className="danger" onClick={() => remove(editing)}>Delete</button>}
           </div>
         </form>

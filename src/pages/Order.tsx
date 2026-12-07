@@ -8,7 +8,7 @@ import { formatCutoff, formatDay, formatRupees, formatTime, groupProducts, openS
 type Quantities = Record<number, number>
 
 export default function OrderPage() {
-  const { profile } = useAuth()
+  const { profile, refreshProfile } = useAuth()
   const [products, setProducts] = useState<Product[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
   const [closures, setClosures] = useState<SlotClosure[]>([])
@@ -20,6 +20,9 @@ export default function OrderPage() {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [now, setNow] = useState(() => new Date())
   const [category, setCategory] = useState('All')
+  const [note, setNote] = useState('')
+  const [always, setAlways] = useState(false)
+  const [communityName, setCommunityName] = useState('')
 
   const load = useCallback(async () => {
     const today = todayIST()
@@ -35,6 +38,12 @@ export default function OrderPage() {
     setOrders((o.data ?? []) as Order[])
     setLoading(false)
   }, [])
+
+  useEffect(() => {
+    if (!profile?.community_id) return
+    void supabase.from('communities').select('name').eq('id', profile.community_id).maybeSingle()
+      .then(({ data }) => setCommunityName((data as { name: string } | null)?.name ?? ''))
+  }, [profile?.community_id])
 
   useEffect(() => { void load() }, [load])
   // Refresh the clock every 30 s so closed slots disappear on their own.
@@ -55,6 +64,7 @@ export default function OrderPage() {
     const q: Quantities = {}
     for (const item of existing?.order_items ?? []) q[item.product_id] = item.quantity
     setQty(q)
+    setNote(existing?.note ?? '')
     setMessage(null)
   }, [current?.key, existing?.id, existing?.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -86,8 +96,18 @@ export default function OrderPage() {
     const payload = Object.entries(items)
       .filter(([, n]) => n > 0)
       .map(([id, n]) => ({ product_id: Number(id), quantity: n }))
+    if (always && profile) {
+      const { error: noteError } = await supabase.from('profiles')
+        .update({ delivery_note: note.trim() || null }).eq('id', profile.id)
+      if (noteError) {
+        setSaving(false)
+        return setMessage({ kind: 'error', text: errorMessage(noteError) })
+      }
+      await refreshProfile()
+    }
     const { error } = await supabase.rpc('place_order', {
       p_slot_id: current.slot.id, p_date: current.date, p_items: payload,
+      p_note: always ? null : note.trim() || null,
     })
     setSaving(false)
     if (error) {
@@ -108,7 +128,7 @@ export default function OrderPage() {
   return (
     <main className="page">
       <header className="greeting">
-        <p className="eyebrow">Delivering to {profile?.block}-{profile?.flat}</p>
+        <p className="eyebrow">Delivering to {profile?.block}-{profile?.flat}{communityName ? `, ${communityName}` : ''}</p>
         <h1>Hi {profile?.name?.split(' ')[0]}, what do you need?</h1>
       </header>
 
@@ -187,6 +207,23 @@ export default function OrderPage() {
               </ul>
             </section>
           ))}
+
+          {(itemCount > 0 || existing) && (
+            <section className="card note-card">
+              <label>
+                Delivery note <span className="muted small">(optional)</span>
+                <textarea rows={2} maxLength={300} value={note} onChange={e => setNote(e.target.value)}
+                  placeholder="e.g. Leave at the door, don't ring the bell" />
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={always} onChange={e => setAlways(e.target.checked)} />
+                Use this for all my deliveries
+              </label>
+              {profile?.delivery_note && !always && (
+                <p className="hint">📝 Every delivery: {profile.delivery_note}</p>
+              )}
+            </section>
+          )}
 
           <div className="checkout">
             {message && <p className={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</p>}

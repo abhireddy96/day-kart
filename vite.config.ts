@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Home Deliver',
-        short_name: 'Home Deliver',
-        description: 'Order milk, bread and daily essentials for delivery to your home.',
+        name: 'FreshDrop: fresh at your door',
+        short_name: 'FreshDrop: fresh at your door',
+        description: 'FreshDrop: order Nandini milk and dairy for delivery to your gated community.',
         theme_color: '#0b4ea2',
         background_color: '#f6f7f4',
         display: 'standalone',

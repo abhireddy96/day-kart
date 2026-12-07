@@ -356,3 +356,25 @@ ul.pick .info .muted { font-size: 0.8rem; }
 .product-admin .size { padding-right: 0.5rem; }
 button.small-btn { min-height: 34px; padding: 0.2rem 0.75rem; font-size: 0.85rem; color: var(--green); }
 button.danger { background: var(--red-soft); border-color: transparent; color: var(--red); margin-left: auto; }
+
+/* ---------- communities, notes, requests ---------- */
+.community-group + .community-group { margin-top: 1.4rem; }
+.community-title { font-size: 1.05rem; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 0.55rem 0.8rem; box-shadow: var(--shadow); margin: 1rem 0 0.2rem; }
+.category-chips button small { font-weight: 700; opacity: 0.7; margin-left: 0.15rem; }
+.delivery-note {
+  background: var(--butter-soft); color: #5c430a; border-radius: 10px; padding: 0.45rem 0.65rem;
+  font-size: 0.88rem; margin: 0 0 0.6rem; line-height: 1.4;
+}
+.order-list .delivery-note { margin: 0.2rem 0 0.5rem; }
+.note-line { font-size: 0.82rem; color: #5c430a; margin-top: 0.2rem; }
+.note-card { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+textarea { resize: vertical; min-height: 64px; font-family: inherit; }
+.mini-select { min-height: 32px; padding: 0.15rem 0.5rem; font-size: 0.8rem; width: auto; margin-top: 0.35rem; border-radius: 8px; }
+.add-row { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.add-row input { flex: 1; }
+.request-details { margin: 0.1rem 0 0.4rem; font-size: 0.92rem; }
+.request-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; }
+.button.small-link { min-height: 38px; font-size: 0.88rem; margin-top: 0.3rem; }
+.tab .count { margin-left: 0.3rem; }
+.tabbar a { font-size: 0.68rem; }
+.hero .tagline { font-weight: 700; color: var(--butter); opacity: 1; margin-bottom: 0.4rem; letter-spacing: 0.02em; }

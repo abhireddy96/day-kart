@@ -8,7 +8,7 @@ export default function Pending() {
     <div className="auth">
       <section className="hero compact">
         <Logo size={48} />
-        <h1>Home Deliver</h1>
+        <h1>FreshDrop</h1>
       </section>
       <main className="auth-card center">
         <div className="status-emoji">{blocked ? '⏸️' : '⏳'}</div>

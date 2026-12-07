@@ -40,6 +40,9 @@ export const CheckIcon = (p: P) => (
 export const RepeatIcon = (p: P) => (
   <svg {...base(p)}><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9" /><path d="M20 4v5h-5" /><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15" /><path d="M4 20v-5h5" /></svg>
 )
+export const SparkleIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><path d="m12 8 1.4 2.6L16 12l-2.6 1.4L12 16l-1.4-2.6L8 12l2.6-1.4L12 8Z" /></svg>
+)
 export const WhatsAppIcon = (p: P) => (
   <svg {...base(p)}><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8L4 20Z" /><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 2 .9c-.3 1.2-1.3 1.8-2.4 1.6-3-.5-5.4-2.9-5.9-5.9-.2-1.1.4-2.1 1.6-2.4l.9 2-1.2 1Z" fill="currentColor" stroke="none" /></svg>
 )

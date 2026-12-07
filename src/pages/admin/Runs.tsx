@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
-import type { Order, Product, Slot } from '../../lib/types'
+import type { Community, Order, Product, Slot } from '../../lib/types'
 import { CheckIcon, PhoneIcon, productEmoji } from '../../components/Icons'
 import { productLabel, addDays, cutoffFor, formatDay, formatRupees, formatTime, groupByBlock, todayIST } from '../../lib/util'
 
 interface PickRow { product_id: number; name: string; unit: string; quantity: number }
-type RunOrder = Order & { profiles: { name: string; phone: string; block: string; flat: string } }
+type RunOrder = Order & { profiles: { name: string; phone: string; block: string; flat: string; community_id: number | null; delivery_note: string | null } }
 
 /** The run to show first: the next slot whose delivery has not ended. */
 function defaultRun(slots: Slot[], now: Date): { date: string; slotId: number } | null {
@@ -28,13 +28,17 @@ export default function Runs() {
   const [pick, setPick] = useState<PickRow[]>([])
   const [orders, setOrders] = useState<RunOrder[]>([])
   const [error, setError] = useState('')
+  const [communities, setCommunities] = useState<Community[]>([])
+  const [where, setWhere] = useState<number | 'all'>('all')
 
   useEffect(() => {
     void (async () => {
-      const [s, p] = await Promise.all([
+      const [s, p, c] = await Promise.all([
         supabase.from('slots').select('*').eq('active', true).order('sort_order'),
         supabase.from('products').select('*'),
+        supabase.from('communities').select('*').order('sort_order').order('name'),
       ])
+      setCommunities((c.data ?? []) as Community[])
       const list = (s.data ?? []) as Slot[]
       setSlots(list)
       setProducts(new Map(((p.data ?? []) as Product[]).map(x => [x.id, x])))
@@ -46,14 +50,14 @@ export default function Runs() {
   const load = useCallback(async () => {
     if (!slotId || !date) return
     const [p, o] = await Promise.all([
-      supabase.rpc('pick_list', { p_slot_id: slotId, p_date: date }),
-      supabase.from('orders').select('*, order_items(*), profiles(name, phone, block, flat)')
+      supabase.rpc('pick_list', { p_slot_id: slotId, p_date: date, p_community_id: where === 'all' ? null : where }),
+      supabase.from('orders').select('*, order_items(*), profiles(name, phone, block, flat, community_id, delivery_note)')
         .eq('slot_id', slotId).eq('delivery_date', date).neq('status', 'cancelled'),
     ])
     if (p.error || o.error) setError(errorMessage(p.error ?? o.error))
     setPick((p.data ?? []) as PickRow[])
     setOrders((o.data ?? []) as RunOrder[])
-  }, [slotId, date])
+  }, [slotId, date, where])
 
   useEffect(() => { void load() }, [load])
 
@@ -67,13 +71,23 @@ export default function Runs() {
   }
 
   const slot = slots.find(s => s.id === slotId)
-  const groups = useMemo(
-    () => groupByBlock(orders.map(o => ({ ...o, block: o.profiles.block, flat: o.profiles.flat }))),
-    [orders],
-  )
-  const delivered = orders.filter(o => o.status === 'delivered').length
-  const collected = orders.filter(o => o.paid).reduce((a, o) => a + o.total_paise, 0)
-  const value = orders.reduce((a, o) => a + o.total_paise, 0)
+  const communityName = (id: number | null) => communities.find(c => c.id === id)?.name ?? 'No community'
+  const runOrders = orders.filter(o => where === 'all' || o.profiles.community_id === where)
+  // Community first (one drive per gate), then block and flat inside it.
+  const byCommunity = useMemo(() => {
+    const rank = (id: number | null) => { const i = communities.findIndex(c => c.id === id); return i === -1 ? 999 : i }
+    const ids = [...new Set(runOrders.map(o => o.profiles.community_id))].sort((a, b) => rank(a) - rank(b))
+    return ids.map(id => ({
+      id,
+      list: runOrders.filter(o => o.profiles.community_id === id),
+      blocks: groupByBlock(runOrders.filter(o => o.profiles.community_id === id)
+        .map(o => ({ ...o, block: o.profiles.block, flat: o.profiles.flat }))),
+    }))
+  }, [runOrders, communities])
+  const orderCount = (id: number | null) => orders.filter(o => o.profiles.community_id === id).length
+  const delivered = runOrders.filter(o => o.status === 'delivered').length
+  const collected = runOrders.filter(o => o.paid).reduce((a, o) => a + o.total_paise, 0)
+  const value = runOrders.reduce((a, o) => a + o.total_paise, 0)
   const cutoffPassed = slot && date ? cutoffFor(slot, date).getTime() <= Date.now() : false
 
   return (
@@ -96,11 +110,20 @@ export default function Runs() {
         </p>
       )}
 
+      {communities.length > 1 && (
+        <nav className="category-chips" aria-label="Community">
+          <button className={where === 'all' ? 'active' : ''} onClick={() => setWhere('all')}>All <small>{orders.length}</small></button>
+          {communities.map(c => (
+            <button key={c.id} className={c.id === where ? 'active' : ''} onClick={() => setWhere(c.id)}>{c.name} <small>{orderCount(c.id)}</small></button>
+          ))}
+        </nav>
+      )}
+
       <div className="stats">
-        <div><span>Homes</span><strong>{orders.length}</strong></div>
+        <div><span>Homes</span><strong>{runOrders.length}</strong></div>
         <div>
-          <span>Delivered</span><strong>{delivered}<small>/{orders.length}</small></strong>
-          <i className="meter"><b style={{ width: `${orders.length ? (delivered / orders.length) * 100 : 0}%` }} /></i>
+          <span>Delivered</span><strong>{delivered}<small>/{runOrders.length}</small></strong>
+          <i className="meter"><b style={{ width: `${runOrders.length ? (delivered / runOrders.length) * 100 : 0}%` }} /></i>
         </div>
         <div><span>Collected</span><strong>{formatRupees(collected)}</strong><small className="muted">of {formatRupees(value)}</small></div>
       </div>
@@ -127,7 +150,12 @@ export default function Runs() {
       )}
 
       {tab === 'deliver' && (
-        groups.length === 0 ? <div className="empty"><div className="status-emoji">📭</div><p>No orders for this run yet.</p></div> : groups.map(([block, list]) => (
+        byCommunity.length === 0 ? <div className="empty"><div className="status-emoji">📭</div><p>No orders for this run yet.</p></div> : byCommunity.map(g => (
+          <section key={g.id ?? 'none'} className="community-group">
+            {(communities.length > 1 || g.id === null) && (
+              <h2 className="community-title">🏘️ {communityName(g.id)} <span className="count">{g.list.filter(o => o.status === 'delivered').length}/{g.list.length}</span></h2>
+            )}
+            {g.blocks.map(([block, list]) => (
           <section key={block} className="block-group">
             <h2>Block {block} <span className="count">{list.filter(o => o.status === 'delivered').length}/{list.length}</span></h2>
             <ul className="deliveries">
@@ -138,6 +166,9 @@ export default function Runs() {
                     <strong className="grow">{o.profiles.name}</strong>
                     <a href={`tel:${o.profiles.phone}`} className="icon-btn" aria-label={`Call ${o.profiles.name}`}><PhoneIcon width={18} height={18} /></a>
                   </div>
+                  {(o.note || o.profiles.delivery_note) && (
+                    <p className="delivery-note">📝 {[o.note, o.profiles.delivery_note].filter(Boolean).join(' · ')}</p>
+                  )}
                   <div className="chips">
                     {o.order_items.map(i => (
                       <span key={i.product_id} className="chip">{i.quantity} × {productLabel(products.get(i.product_id))}</span>
@@ -165,6 +196,8 @@ export default function Runs() {
                 </li>
               ))}
             </ul>
+          </section>
+            ))}
           </section>
         ))
       )}

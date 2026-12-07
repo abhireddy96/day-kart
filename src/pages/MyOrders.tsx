@@ -56,6 +56,7 @@ export default function MyOrders() {
                 </li>
               ))}
             </ul>
+            {o.note && <p className="delivery-note">📝 {o.note}</p>}
             <div className="order-total"><span>Total</span><span>{formatRupees(o.total_paise)}</span></div>
           </li>
         ))}

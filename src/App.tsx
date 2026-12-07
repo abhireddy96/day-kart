@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { isConfigured } from './lib/supabase'
-import { BasketIcon, BoxIcon, ClockIcon, KeyIcon, Logo, LogoutIcon, ReceiptIcon, TruckIcon, UsersIcon } from './components/Icons'
+import { BasketIcon, BoxIcon, ClockIcon, KeyIcon, Logo, LogoutIcon, ReceiptIcon, SparkleIcon, TruckIcon, UsersIcon } from './components/Icons'
 import Login from './pages/Login'
 import Pending from './pages/Pending'
 import OrderPage from './pages/Order'
@@ -11,6 +11,8 @@ import ChangePin from './pages/ChangePin'
 import Runs from './pages/admin/Runs'
 import Products from './pages/admin/Products'
 import Slots from './pages/admin/Slots'
+import VendorRequests from './pages/admin/Requests'
+import Requests from './pages/Requests'
 import Residents from './pages/admin/Residents'
 
 interface Tab { to: string; label: string; icon: ReactNode; end?: boolean }
@@ -18,11 +20,13 @@ interface Tab { to: string; label: string; icon: ReactNode; end?: boolean }
 const residentTabs: Tab[] = [
   { to: '/', label: 'Order', icon: <BasketIcon />, end: true },
   { to: '/orders', label: 'My orders', icon: <ReceiptIcon /> },
+  { to: '/requests', label: 'Request', icon: <SparkleIcon /> },
 ]
 const vendorTabs: Tab[] = [
   { to: '/admin', label: 'Runs', icon: <TruckIcon />, end: true },
   { to: '/admin/residents', label: 'Residents', icon: <UsersIcon /> },
   { to: '/admin/products', label: 'Products', icon: <BoxIcon /> },
+  { to: '/admin/requests', label: 'Requests', icon: <SparkleIcon /> },
   { to: '/admin/slots', label: 'Slots', icon: <ClockIcon /> },
 ]
 
@@ -82,7 +86,7 @@ function Shell() {
       <header className="appbar">
         <div className="brand-row">
           <Logo size={30} />
-          <span className="brand-name">Home Deliver</span>
+          <span className="brand-name">FreshDrop</span>
           {admin && <span className="role-chip">Vendor</span>}
         </div>
         <AccountMenu />
@@ -95,6 +99,7 @@ function Shell() {
             <Route path="/admin/residents" element={<Residents />} />
             <Route path="/admin/products" element={<Products />} />
             <Route path="/admin/slots" element={<Slots />} />
+            <Route path="/admin/requests" element={<VendorRequests />} />
             <Route path="/pin" element={<ChangePin />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </>
@@ -102,6 +107,7 @@ function Shell() {
           <>
             <Route path="/" element={<OrderPage />} />
             <Route path="/orders" element={<MyOrders />} />
+            <Route path="/requests" element={<Requests />} />
             <Route path="/pin" element={<ChangePin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>

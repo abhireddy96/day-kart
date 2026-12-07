@@ -7,6 +7,8 @@ export interface Profile {
   status: 'pending' | 'approved' | 'blocked'
   is_admin: boolean
   created_at: string
+  community_id: number | null
+  delivery_note: string | null
 }
 
 export interface Product {
@@ -54,5 +56,25 @@ export interface Order {
   total_paise: number
   created_at: string
   updated_at: string
+  note: string | null
   order_items: OrderItem[]
+}
+
+export interface Community {
+  id: number
+  name: string
+  address: string | null
+  active: boolean
+  sort_order: number
+}
+
+export interface ItemRequest {
+  id: number
+  user_id: string
+  item: string
+  details: string | null
+  status: 'new' | 'added' | 'declined'
+  vendor_reply: string | null
+  created_at: string
+  updated_at: string
 }

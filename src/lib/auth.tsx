@@ -9,7 +9,7 @@ interface AuthState {
   profile: Profile | null
   loading: boolean
   signIn: (phone: string, pin: string) => Promise<void>
-  signUp: (details: { phone: string; pin: string; name: string; block: string; flat: string }) => Promise<void>
+  signUp: (details: { phone: string; pin: string; name: string; block: string; flat: string; communityId: number | null }) => Promise<void>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }
@@ -54,11 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       if (error) throw error
     },
-    async signUp({ phone, pin, name, block, flat }) {
+    async signUp({ phone, pin, name, block, flat, communityId }) {
       const { data, error } = await supabase.auth.signUp({
         email: phoneToEmail(phone),
         password: pinToPassword(pin),
-        options: { data: { phone, name, block, flat } },
+        options: { data: { phone, name, block, flat, community_id: communityId } },
       })
       if (error) throw error
       if (!data.session) {

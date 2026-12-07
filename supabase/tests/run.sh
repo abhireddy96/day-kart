@@ -7,6 +7,8 @@ DB=hd_test_$$
 createdb "$DB"
 trap 'dropdb "$DB"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/stub_auth.sql
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/0001_init.sql
+for f in migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"; done
 psql -q -tA -v ON_ERROR_STOP=1 -d "$DB" -f tests/run_tests.sql | tee /tmp/hd_test_out.txt
 grep -q 'ALL PASSED' /tmp/hd_test_out.txt
+psql -q -tA -v ON_ERROR_STOP=1 -d "$DB" -f tests/run_tests_communities.sql | tee /tmp/hd_test_out2.txt
+grep -q 'ALL PASSED' /tmp/hd_test_out2.txt
