@@ -1,5 +1,7 @@
 # Day Kart
 
+Live: https://daykart-app.vercel.app (the old link https://home-deliver-app.vercel.app still works).
+
 A small web app for pre-ordered milk, bread and daily essentials in a villa or apartment community.
 Residents order before a cutoff, and the vendor delivers every order for a slot in one run.
 
