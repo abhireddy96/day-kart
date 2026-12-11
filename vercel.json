@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/sb/:path*", "destination": "https://hsqegtrmvcptrkmwtxdk.supabase.co/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
