@@ -1,4 +1,4 @@
-# FreshDrop (home-deliver-app)
+# Day Kart
 
 A small web app for pre-ordered milk, bread and daily essentials in a villa or apartment community.
 Residents order before a cutoff, and the vendor delivers every order for a slot in one run.

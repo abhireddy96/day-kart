@@ -86,7 +86,7 @@ function Shell() {
       <header className="appbar">
         <div className="brand-row">
           <Logo size={30} />
-          <span className="brand-name">FreshDrop</span>
+          <span className="brand-name">Day Kart</span>
           {admin && <span className="role-chip">Vendor</span>}
         </div>
         <AccountMenu />

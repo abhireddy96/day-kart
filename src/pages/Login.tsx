@@ -55,7 +55,7 @@ export default function Login() {
     <div className="auth">
       <section className="hero">
         <Logo size={56} />
-        <h1>FreshDrop</h1>
+        <h1>Day Kart</h1>
         <p className="tagline">Fresh at your door</p>
         <p>Nandini milk, curd, paneer and ghee from your local dealer, delivered every morning and evening.</p>
         <ul className="hero-points">

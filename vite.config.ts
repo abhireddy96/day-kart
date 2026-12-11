@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'FreshDrop: fresh at your door',
-        short_name: 'FreshDrop: fresh at your door',
-        description: 'FreshDrop: order Nandini milk and dairy for delivery to your gated community.',
+        name: 'Day Kart: fresh at your door',
+        short_name: 'Day Kart',
+        description: 'Day Kart: order Nandini milk and dairy for delivery to your gated community.',
         theme_color: '#0b4ea2',
         background_color: '#f6f7f4',
         display: 'standalone',

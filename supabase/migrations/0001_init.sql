@@ -1,4 +1,4 @@
--- Home Deliver App: initial schema
+-- Day Kart: initial schema
 -- Run this once in the Supabase SQL editor (or with `supabase db push`).
 -- All times are India Standard Time (Asia/Kolkata). Money is stored in paise.
 
