@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Slot } from './types'
 import {
   addDays, cutoffFor, formatRupees, formatTime, groupByBlock, groupProducts, isValidPhone, normalisePhone,
-  isValidUpiId, openSlotOptions, todayIST, upiLink,
+  isValidUpiId, openSlotOptions, todayIST, upiAppLink, upiLink,
 } from './util'
 
 const morning: Slot = {
@@ -100,6 +100,13 @@ describe('UPI', () => {
   })
   it('leaves out an empty payee name and note', () => {
     expect(upiLink({ upiId: ' 9876543210@ybl ', amountPaise: 2900 })).toBe('upi://pay?pa=9876543210%40ybl&am=29.00&cu=INR')
+  })
+  it('opens a chosen UPI app', () => {
+    const link = 'upi://pay?pa=daykart%40okaxis&am=58.00&cu=INR'
+    expect(upiAppLink(link, 'phonepe', 'android'))
+      .toBe('intent://pay?pa=daykart%40okaxis&am=58.00&cu=INR#Intent;scheme=upi;package=com.phonepe.app;end')
+    expect(upiAppLink(link, 'gpay', 'ios')).toBe('gpay://upi/pay?pa=daykart%40okaxis&am=58.00&cu=INR')
+    expect(upiAppLink(link, 'paytm', 'ios')).toBe('paytmmp://pay?pa=daykart%40okaxis&am=58.00&cu=INR')
   })
   it('checks UPI IDs', () => {
     expect(isValidUpiId('9876543210@ybl')).toBe(true)
