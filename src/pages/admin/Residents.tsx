@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
-import type { Community, Profile } from '../../lib/types'
+import type { Community, PaymentSettings, Profile } from '../../lib/types'
 import { PhoneIcon, WhatsAppIcon } from '../../components/Icons'
-import { compareFlats, formatRupees, isValidPin, whatsappLink } from '../../lib/util'
+import { compareFlats, formatRupees, isValidPin, isValidUpiId, whatsappLink } from '../../lib/util'
 
-interface Due { user_id: string; name: string; phone: string; block: string; flat: string; community_id: number | null; unpaid_paise: number; unpaid_orders: number }
+interface Due { user_id: string; name: string; phone: string; block: string; flat: string; community_id: number | null; unpaid_paise: number; unpaid_orders: number; claimed_paise: number; claimed_at: string | null }
 
 export default function Residents() {
   const [people, setPeople] = useState<Profile[]>([])
@@ -15,13 +15,21 @@ export default function Residents() {
   const [communities, setCommunities] = useState<Community[]>([])
   const [where, setWhere] = useState<number | 'all'>('all')
   const [newCommunity, setNewCommunity] = useState('')
+  const [upiId, setUpiId] = useState('')
+  const [payeeName, setPayeeName] = useState('')
+  const [savedUpiId, setSavedUpiId] = useState('')
 
   const load = useCallback(async () => {
-    const [p, d, c] = await Promise.all([
+    const [p, d, c, u] = await Promise.all([
       supabase.from('profiles').select('*'),
       supabase.rpc('dues'),
       supabase.from('communities').select('*').order('sort_order').order('name'),
+      supabase.from('payment_settings').select('*').maybeSingle(),
     ])
+    const pay = u.data as PaymentSettings | null
+    setUpiId(pay?.upi_id ?? '')
+    setPayeeName(pay?.payee_name ?? '')
+    setSavedUpiId(pay?.upi_id ?? '')
     setPeople(((p.data ?? []) as Profile[]).sort(compareFlats))
     setDues((d.data ?? []) as Due[])
     setCommunities((c.data ?? []) as Community[])
@@ -61,6 +69,38 @@ export default function Residents() {
   }
   useEffect(() => { void load() }, [load])
 
+  async function saveUpi() {
+    const id = upiId.trim()
+    if (id && !isValidUpiId(id)) return setError('That UPI ID does not look right. It looks like name@okaxis or 98xxxxxxxx@ybl.')
+    setError('')
+    const { error } = await supabase.from('payment_settings')
+      .update({ upi_id: id || null, payee_name: payeeName.trim() || null, updated_at: new Date().toISOString() }).eq('id', 1)
+    if (error) return setError(errorMessage(error))
+    setNote(id ? 'UPI ID saved. Residents now see a "Pay with UPI" button for their balance.' : 'UPI ID removed.')
+    await load()
+  }
+
+  async function reviewClaim(d: Due, received: boolean) {
+    const amount = formatRupees(Number(d.claimed_paise))
+    const ask = received
+      ? `Did ${amount} from ${d.name} (${d.block}-${d.flat}) arrive in your UPI app?`
+      : `Mark ${amount} from ${d.name} as not received? It goes back to unpaid.`
+    if (!window.confirm(ask)) return
+    setError('')
+    const { error } = await supabase.rpc('review_upi_claims', { p_user_id: d.user_id, p_received: received })
+    if (error) setError(errorMessage(error))
+    else setNote(received ? `${amount} from ${d.name} marked paid by UPI.` : `${d.name}'s payment marked not received.`)
+    await load()
+  }
+
+  function reminder(d: Due) {
+    const amount = formatRupees(Number(d.unpaid_paise) - Number(d.claimed_paise))
+    const pay = savedUpiId
+      ? `You can pay by UPI to ${savedUpiId} or from My orders in the Day Kart app (${window.location.origin}/orders), or in cash.`
+      : 'You can pay by cash or UPI.'
+    return `Hi ${d.name}, a gentle reminder: ${amount} is due for ${d.unpaid_orders} milk/bread deliveries. ${pay} Thank you!`
+  }
+
   async function setStatus(p: Profile, status: Profile['status']) {
     setError('')
     const { error } = await supabase.from('profiles').update({ status }).eq('id', p.id)
@@ -85,6 +125,7 @@ export default function Residents() {
   }, [people, filter, where])
   const shownDues = dues.filter(d => inPlace(d.community_id))
   const totalDue = shownDues.reduce((a, d) => a + Number(d.unpaid_paise), 0)
+  const claims = shownDues.filter(d => Number(d.claimed_paise) > 0)
   const homesIn = (id: number) => people.filter(p => p.community_id === id && p.status === 'approved').length
 
   return (
@@ -121,6 +162,27 @@ export default function Residents() {
         </>
       )}
 
+      {claims.length > 0 && (
+        <>
+          <h2>Check UPI payments <span className="count warn">{claims.length}</span></h2>
+          <p className="muted small">These residents say they paid by UPI. Check your UPI app, then confirm.</p>
+          <ul className="admin-list">
+            {claims.map(d => (
+              <li key={d.user_id} className="card highlight">
+                <div>
+                  <strong><span className="flat-tag">{d.block}-{d.flat}</span> {d.name}</strong>
+                  <div className="muted small">Says paid <b>{formatRupees(Number(d.claimed_paise))}</b>{d.claimed_at ? ` · ${new Date(d.claimed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}</div>
+                </div>
+                <div className="actions">
+                  <button className="primary" onClick={() => reviewClaim(d, true)}>Received</button>
+                  <button className="secondary" onClick={() => reviewClaim(d, false)}>Not received</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2>Unpaid <span className="count due">{formatRupees(totalDue)}</span></h2>
       {shownDues.length === 0 ? <p className="muted">Everyone has paid.</p> : (
         <ul className="admin-list">
@@ -129,15 +191,31 @@ export default function Residents() {
               <div>
                 <strong><span className="flat-tag">{d.block}-{d.flat}</span> {d.name}</strong>
                 <div className="muted small">{where === 'all' && communities.length > 1 ? `${communityName(d.community_id)} · ` : ''}{d.unpaid_orders} deliveries · <b className="due-amt">{formatRupees(Number(d.unpaid_paise))}</b></div>
+                {Number(d.claimed_paise) > 0 && <div className="claim-line">⏳ Says paid {formatRupees(Number(d.claimed_paise))} by UPI</div>}
               </div>
-              <a className="button whatsapp" target="_blank" rel="noreferrer"
-                href={whatsappLink(d.phone, `Hi ${d.name}, a gentle reminder: ${formatRupees(Number(d.unpaid_paise))} is due for ${d.unpaid_orders} milk/bread deliveries. You can pay by cash or UPI. Thank you!`)}>
-                <WhatsAppIcon width={18} height={18} /> Remind
-              </a>
+              {Number(d.unpaid_paise) > Number(d.claimed_paise) && (
+                <a className="button whatsapp" target="_blank" rel="noreferrer" href={whatsappLink(d.phone, reminder(d))}>
+                  <WhatsAppIcon width={18} height={18} /> Remind
+                </a>
+              )}
             </li>
           ))}
         </ul>
       )}
+
+      <div className={savedUpiId ? 'card form upi-settings' : 'card form upi-settings highlight'}>
+        <h2>📱 UPI payments</h2>
+        <p className="muted small">
+          {savedUpiId
+            ? 'Residents pay their balance straight to this UPI ID from their UPI app. No fees.'
+            : 'Add your UPI ID so residents can pay their balance from GPay, PhonePe or Paytm. No fees.'}
+        </p>
+        <label>Your UPI ID<input value={upiId} placeholder="e.g. 98xxxxxxxx@ybl" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          onChange={e => setUpiId(e.target.value)} /></label>
+        <label>Name shown when paying<input value={payeeName} placeholder="e.g. Ravi Dairy" onChange={e => setPayeeName(e.target.value)} /></label>
+        <button className="primary" onClick={saveUpi}>Save</button>
+        <p className="muted small">Tip: a business UPI ID (GPay for Business, PhonePe Business, Paytm for Business) works best. Some apps limit payment links to personal IDs.</p>
+      </div>
 
       <h2>All homes <span className="count">{shown.length}</span></h2>
       <input className="search" placeholder="Search name, phone or flat" value={filter} onChange={e => setFilter(e.target.value)} />

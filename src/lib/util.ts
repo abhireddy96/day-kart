@@ -175,3 +175,23 @@ export function groupProducts<P extends { name: string; category?: string | null
 export function productLabel(p?: { name: string; unit: string }) {
   return p ? `${p.name} ${p.unit}` : 'Item'
 }
+
+/** A UPI ID such as "name@okaxis" or "9876543210@ybl". */
+export function isValidUpiId(id: string): boolean {
+  return /^[A-Za-z0-9._-]{2,200}@[A-Za-z][A-Za-z0-9.-]{1,60}$/.test(id.trim())
+}
+
+/**
+ * Link that opens the phone's UPI app (GPay, PhonePe, Paytm, BHIM…) with the
+ * payee and amount filled in. No gateway and no fees: money goes straight to
+ * the vendor's account.
+ */
+export function upiLink(opts: { upiId: string; payeeName?: string | null; amountPaise: number; note?: string }): string {
+  const params = new URLSearchParams({ pa: opts.upiId.trim() })
+  if (opts.payeeName?.trim()) params.set('pn', opts.payeeName.trim())
+  params.set('am', (opts.amountPaise / 100).toFixed(2))
+  params.set('cu', 'INR')
+  if (opts.note?.trim()) params.set('tn', opts.note.trim().slice(0, 50))
+  // UPI apps expect %20 for spaces, not "+".
+  return 'upi://pay?' + params.toString().replace(/\+/g, '%20')
+}

@@ -12,3 +12,5 @@ psql -q -tA -v ON_ERROR_STOP=1 -d "$DB" -f tests/run_tests.sql | tee /tmp/hd_tes
 grep -q 'ALL PASSED' /tmp/hd_test_out.txt
 psql -q -tA -v ON_ERROR_STOP=1 -d "$DB" -f tests/run_tests_communities.sql | tee /tmp/hd_test_out2.txt
 grep -q 'ALL PASSED' /tmp/hd_test_out2.txt
+psql -q -tA -v ON_ERROR_STOP=1 -d "$DB" -f tests/run_tests_upi.sql | tee /tmp/hd_test_out3.txt
+grep -q 'ALL PASSED' /tmp/hd_test_out3.txt

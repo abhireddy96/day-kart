@@ -177,6 +177,7 @@ export default function Runs() {
                   <div className="delivery-foot">
                     <strong>{formatRupees(o.total_paise)}</strong>
                     {o.paid && <span className="status paid">Paid · {o.payment_method?.toUpperCase()}</span>}
+                    {!o.paid && o.upi_claimed_at && <span className="status claimed">Says paid · UPI</span>}
                   </div>
                   <div className="action-grid">
                     {o.status !== 'delivered' ? (
