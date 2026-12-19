@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { errorMessage, supabase } from '../../lib/supabase'
-import type { Community, PaymentSettings, Profile } from '../../lib/types'
+import type { Community, PaymentSettings, Profile, UpiPayment } from '../../lib/types'
 import { PhoneIcon, WhatsAppIcon } from '../../components/Icons'
 import { compareFlats, formatRupees, isValidPin, isValidUpiId, whatsappLink } from '../../lib/util'
+
+type WaitingPayment = UpiPayment & { profiles: { name: string; block: string; flat: string; community_id: number | null } }
 
 interface Due { user_id: string; name: string; phone: string; block: string; flat: string; community_id: number | null; unpaid_paise: number; unpaid_orders: number; claimed_paise: number; claimed_at: string | null }
 
@@ -18,14 +20,18 @@ export default function Residents() {
   const [upiId, setUpiId] = useState('')
   const [payeeName, setPayeeName] = useState('')
   const [savedUpiId, setSavedUpiId] = useState('')
+  const [payments, setPayments] = useState<WaitingPayment[]>([])
 
   const load = useCallback(async () => {
-    const [p, d, c, u] = await Promise.all([
+    const [p, d, c, u, w] = await Promise.all([
       supabase.from('profiles').select('*'),
       supabase.rpc('dues'),
       supabase.from('communities').select('*').order('sort_order').order('name'),
       supabase.from('payment_settings').select('*').maybeSingle(),
+      supabase.from('upi_payments').select('*, profiles(name, block, flat, community_id)')
+        .eq('status', 'claimed').order('created_at'),
     ])
+    setPayments((w.data ?? []) as WaitingPayment[])
     const pay = u.data as PaymentSettings | null
     setUpiId(pay?.upi_id ?? '')
     setPayeeName(pay?.payee_name ?? '')
@@ -80,16 +86,18 @@ export default function Residents() {
     await load()
   }
 
-  async function reviewClaim(d: Due, received: boolean) {
-    const amount = formatRupees(Number(d.claimed_paise))
+  // Acts on this one payment only, at the amount shown on its card.
+  async function reviewPayment(w: WaitingPayment, received: boolean) {
+    const amount = formatRupees(w.amount_paise)
+    const who = `${w.profiles.name} (${w.profiles.block}-${w.profiles.flat})`
     const ask = received
-      ? `Did ${amount} from ${d.name} (${d.block}-${d.flat}) arrive in your UPI app?`
-      : `Mark ${amount} from ${d.name} as not received? It goes back to unpaid.`
+      ? `Did ${amount} from ${who} arrive in your UPI app?`
+      : `Mark ${amount} from ${who} as not received? Those deliveries go back to unpaid.`
     if (!window.confirm(ask)) return
     setError('')
-    const { error } = await supabase.rpc('review_upi_claims', { p_user_id: d.user_id, p_received: received })
+    const { error } = await supabase.rpc('review_upi_payment', { p_payment_id: w.id, p_amount_paise: w.amount_paise, p_received: received })
     if (error) setError(errorMessage(error))
-    else setNote(received ? `${amount} from ${d.name} marked paid by UPI.` : `${d.name}'s payment marked not received.`)
+    else setNote(received ? `${amount} from ${w.profiles.name} marked paid by UPI.` : `${amount} from ${w.profiles.name} marked not received.`)
     await load()
   }
 
@@ -125,7 +133,7 @@ export default function Residents() {
   }, [people, filter, where])
   const shownDues = dues.filter(d => inPlace(d.community_id))
   const totalDue = shownDues.reduce((a, d) => a + Number(d.unpaid_paise), 0)
-  const claims = shownDues.filter(d => Number(d.claimed_paise) > 0)
+  const waiting = payments.filter(w => inPlace(w.profiles.community_id))
   const homesIn = (id: number) => people.filter(p => p.community_id === id && p.status === 'approved').length
 
   return (
@@ -162,20 +170,20 @@ export default function Residents() {
         </>
       )}
 
-      {claims.length > 0 && (
+      {waiting.length > 0 && (
         <>
-          <h2>Check UPI payments <span className="count warn">{claims.length}</span></h2>
-          <p className="muted small">These residents say they paid by UPI. Check your UPI app, then confirm.</p>
+          <h2>Check UPI payments <span className="count warn">{waiting.length}</span></h2>
+          <p className="muted small">These residents say they paid by UPI. Find each amount in your UPI app, then confirm.</p>
           <ul className="admin-list">
-            {claims.map(d => (
-              <li key={d.user_id} className="card highlight">
+            {waiting.map(w => (
+              <li key={w.id} className="card highlight">
                 <div>
-                  <strong><span className="flat-tag">{d.block}-{d.flat}</span> {d.name}</strong>
-                  <div className="muted small">Says paid <b>{formatRupees(Number(d.claimed_paise))}</b>{d.claimed_at ? ` · ${new Date(d.claimed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}</div>
+                  <strong><span className="flat-tag">{w.profiles.block}-{w.profiles.flat}</span> {w.profiles.name}</strong>
+                  <div className="muted small">Says paid <b>{formatRupees(w.amount_paise)}</b> for {w.order_ids.length} {w.order_ids.length === 1 ? 'delivery' : 'deliveries'} · {new Date(w.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
                 </div>
                 <div className="actions">
-                  <button className="primary" onClick={() => reviewClaim(d, true)}>Received</button>
-                  <button className="secondary" onClick={() => reviewClaim(d, false)}>Not received</button>
+                  <button className="primary" onClick={() => reviewPayment(w, true)}>Received {formatRupees(w.amount_paise)}</button>
+                  <button className="secondary" onClick={() => reviewPayment(w, false)}>Not received</button>
                 </div>
               </li>
             ))}

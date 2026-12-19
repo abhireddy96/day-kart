@@ -4,6 +4,23 @@ import { useAuth } from '../lib/auth'
 import type { Order, PaymentSettings, Product, Slot } from '../lib/types'
 import { productLabel, formatDay, formatRupees, upiLink } from '../lib/util'
 
+interface PayBatch { orderIds: number[]; amountPaise: number }
+const batchKey = (userId: string) => `daykart:upi-batch:${userId}`
+
+function readBatch(userId: string): PayBatch | null {
+  try {
+    const b = JSON.parse(localStorage.getItem(batchKey(userId)) ?? 'null') as PayBatch | null
+    return b && Array.isArray(b.orderIds) && b.orderIds.length > 0 && b.amountPaise > 0 ? b : null
+  } catch { return null }
+}
+
+function saveBatch(userId: string, batch: PayBatch | null) {
+  try {
+    if (batch) localStorage.setItem(batchKey(userId), JSON.stringify(batch))
+    else localStorage.removeItem(batchKey(userId))
+  } catch { /* storage blocked: falls back to the balance on screen */ }
+}
+
 export default function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [products, setProducts] = useState<Map<number, Product>>(new Map())
@@ -32,19 +49,39 @@ export default function MyOrders() {
 
   const due = orders.filter(o => o.status === 'delivered' && !o.paid)
   const unpaid = due.reduce((a, o) => a + o.total_paise, 0)
-  const toPay = due.filter(o => !o.upi_claimed_at).reduce((a, o) => a + o.total_paise, 0)
+  // The orders this payment is for, fixed at the moment the amount is shown.
+  const open = due.filter(o => !o.upi_payment_id)
+  const current: PayBatch = { orderIds: open.map(o => o.id).sort((a, b) => a - b), amountPaise: open.reduce((a, o) => a + o.total_paise, 0) }
+  const toPay = current.amountPaise
   const checking = unpaid - toPay
+  // If they already opened their UPI app for a batch, "I've paid" is for that
+  // batch, even if the app reloaded or the balance changed since.
+  // A saved batch whose orders were since paid or claimed is stale; drop it.
+  const saved = profile ? readBatch(profile.id) : null
+  const openIds = new Set(current.orderIds)
+  const started = saved && saved.orderIds.every(id => openIds.has(id)) ? saved : null
   const payLink = upi?.upi_id && toPay > 0
     ? upiLink({ upiId: upi.upi_id, payeeName: upi.payee_name, amountPaise: toPay,
         note: `Day Kart ${profile ? `${profile.block}-${profile.flat}` : ''}` })
     : null
 
+  function startPay() {
+    if (profile) saveBatch(profile.id, current)
+  }
+
   async function claimPaid() {
-    if (!window.confirm(`Did ${formatRupees(toPay)} go through in your UPI app? The vendor will check and confirm.`)) return
+    const batch = started ?? current
+    if (!window.confirm(`Did ${formatRupees(batch.amountPaise)} go through in your UPI app? The vendor will check and confirm.`)) return
     setError('')
-    const { error } = await supabase.rpc('claim_upi_payment')
+    const { error } = await supabase.rpc('claim_upi_payment', { p_order_ids: batch.orderIds, p_amount_paise: batch.amountPaise })
     if (error) setError(errorMessage(error))
+    else if (profile) saveBatch(profile.id, null)
     await load()
+  }
+
+  function forgetStarted() {
+    if (profile) saveBatch(profile.id, null)
+    void load()
   }
 
   async function copyUpiId() {
@@ -67,13 +104,19 @@ export default function MyOrders() {
       {error && <p className="error">{error}</p>}
       {payLink && (
         <div className="card upi-pay">
-          <a className="button primary big" href={payLink}>📱 Pay {formatRupees(toPay)} with UPI app</a>
+          <a className="button primary big" href={payLink} onClick={startPay}>📱 Pay {formatRupees(toPay)} with UPI app</a>
           <p className="muted small">
             Opens GPay, PhonePe, Paytm or any UPI app. No UPI app on this device? Pay to{' '}
             <button type="button" className="link" onClick={copyUpiId}>{upi?.upi_id}</button>
             {copied ? ' (copied)' : ''}.
           </p>
-          <button className="secondary" onClick={claimPaid}>✅ I've paid</button>
+          <button className="secondary" onClick={claimPaid}>✅ I've paid {formatRupees((started ?? current).amountPaise)}</button>
+          {started && started.amountPaise !== current.amountPaise && (
+            <p className="muted small">
+              Your balance changed after you opened your UPI app. If you didn't pay {formatRupees(started.amountPaise)},{' '}
+              <button type="button" className="link" onClick={forgetStarted}>start again</button>.
+            </p>
+          )}
           {checking > 0 && <p className="muted small">{formatRupees(checking)} more is already waiting for the vendor to confirm.</p>}
         </div>
       )}
@@ -84,7 +127,7 @@ export default function MyOrders() {
             <div className="order-head">
               <strong>{formatDay(o.delivery_date)} · {slots.get(o.slot_id)?.name}</strong>
               <span className={`status ${o.status}${o.paid ? ' paid' : ''}`}>
-                {o.status === 'placed' ? 'Upcoming' : o.paid ? `Paid · ${o.payment_method?.toUpperCase()}` : o.upi_claimed_at ? 'Paid · checking' : 'Unpaid'}
+                {o.status === 'placed' ? 'Upcoming' : o.paid ? `Paid · ${o.payment_method?.toUpperCase()}` : o.upi_payment_id ? 'Paid · checking' : 'Unpaid'}
               </span>
             </div>
             <ul className="items">
