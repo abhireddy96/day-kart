@@ -5,7 +5,7 @@ Live: https://daykart-app.vercel.app. The app calls Supabase through `/sb` on it
 A small web app for pre-ordered milk, bread and daily essentials in a villa or apartment community.
 Residents order before a cutoff, and the vendor delivers every order for a slot in one run.
 
-- **Residents** sign up with their mobile number and a 4-digit PIN, pick a slot (morning or evening), choose items and pay on delivery (cash or UPI).
+- **Residents** sign up with their mobile number and a 4-digit PIN, pick a slot (morning or evening), choose items and pay by UPI right away or on delivery (cash or UPI).
 - **The vendor** approves new homes, sees a pick list (total of each item) and a delivery list grouped by block and flat, marks orders delivered and paid, manages products and slots, and sends WhatsApp payment reminders.
 
 It is a PWA: residents open the link and tap "Add to Home screen". No app store.

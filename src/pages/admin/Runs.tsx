@@ -181,9 +181,9 @@ export default function Runs() {
                   </div>
                   <div className="action-grid">
                     {o.status !== 'delivered' ? (
-                      <button className="primary" onClick={() => mark(o, true, false)}><CheckIcon width={18} height={18} /> Delivered</button>
+                      <button className="primary" onClick={() => mark(o, true, o.paid)}><CheckIcon width={18} height={18} /> Delivered</button>
                     ) : (
-                      <button className="done" onClick={() => mark(o, false, false)}><CheckIcon width={18} height={18} /> Delivered · undo</button>
+                      <button className="done" onClick={() => mark(o, false, o.paid)}><CheckIcon width={18} height={18} /> Delivered · undo</button>
                     )}
                     {o.paid ? (
                       <button className="secondary" onClick={() => mark(o, o.status === 'delivered', false)}>Mark unpaid</button>

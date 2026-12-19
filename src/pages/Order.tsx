@@ -57,6 +57,8 @@ export default function OrderPage() {
   const existing = current
     ? orders.find(o => o.slot_id === current.slot.id && o.delivery_date === current.date && o.status !== 'cancelled')
     : undefined
+  // Paid (or waiting for the vendor to confirm a UPI payment): only the vendor can change it.
+  const locked = !!existing && (existing.paid || existing.upi_payment_id != null)
 
   // When the slot changes, show what is already ordered for it.
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function OrderPage() {
         kind: 'ok',
         text: payload.length === 0
           ? 'Order cancelled.'
-          : `Order saved for ${formatDay(current.date).toLowerCase()} ${current.slot.name.toLowerCase()}. You can change it until ${formatCutoff(current.cutoff)}.`,
+          : `Order saved for ${formatDay(current.date).toLowerCase()} ${current.slot.name.toLowerCase()}. You can change it until ${formatCutoff(current.cutoff)}. Pay now under My orders, or on delivery.`,
       })
       await load()
     }
@@ -227,12 +229,13 @@ export default function OrderPage() {
 
           <div className="checkout">
             {message && <p className={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</p>}
+            {locked && <p className="hint">This order is paid, so it can't be changed here. Please ask the vendor if you need a change.</p>}
             {(itemCount > 0 || existing) && <div className="checkout-row">
               <div className="total">
-                <span className="muted small">{itemCount} {itemCount === 1 ? 'item' : 'items'} · pay on delivery</span>
+                <span className="muted small">{itemCount} {itemCount === 1 ? 'item' : 'items'} · pay now or on delivery</span>
                 <strong>{formatRupees(total)}</strong>
               </div>
-              <button className="primary big" disabled={saving || (itemCount === 0 && !existing)} onClick={() => save(qty)}>
+              <button className="primary big" disabled={saving || locked || (itemCount === 0 && !existing)} onClick={() => save(qty)}>
                 {saving ? 'Saving…' : existing ? (itemCount === 0 ? 'Cancel order' : 'Update order') : 'Place order'}
               </button>
             </div>}

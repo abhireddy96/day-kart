@@ -47,7 +47,8 @@ export default function MyOrders() {
   }, [])
   useEffect(() => { void load() }, [load])
 
-  const due = orders.filter(o => o.status === 'delivered' && !o.paid)
+  // Upcoming orders can be paid in advance; cancelled ones are not loaded.
+  const due = orders.filter(o => (o.status === 'delivered' || o.status === 'placed') && !o.paid)
   const unpaid = due.reduce((a, o) => a + o.total_paise, 0)
   // The orders this payment is for, fixed at the moment the amount is shown.
   const open = due.filter(o => !o.upi_payment_id)
@@ -127,7 +128,7 @@ export default function MyOrders() {
             <div className="order-head">
               <strong>{formatDay(o.delivery_date)} · {slots.get(o.slot_id)?.name}</strong>
               <span className={`status ${o.status}${o.paid ? ' paid' : ''}`}>
-                {o.status === 'placed' ? 'Upcoming' : o.paid ? `Paid · ${o.payment_method?.toUpperCase()}` : o.upi_payment_id ? 'Paid · checking' : 'Unpaid'}
+                {o.status === 'placed' ? (o.paid ? 'Upcoming · Paid' : o.upi_payment_id ? 'Upcoming · Paid · checking' : 'Upcoming') : o.paid ? `Paid · ${o.payment_method?.toUpperCase()}` : o.upi_payment_id ? 'Paid · checking' : 'Unpaid'}
               </span>
             </div>
             <ul className="items">

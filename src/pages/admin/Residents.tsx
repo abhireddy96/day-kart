@@ -179,7 +179,7 @@ export default function Residents() {
               <li key={w.id} className="card highlight">
                 <div>
                   <strong><span className="flat-tag">{w.profiles.block}-{w.profiles.flat}</span> {w.profiles.name}</strong>
-                  <div className="muted small">Says paid <b>{formatRupees(w.amount_paise)}</b> for {w.order_ids.length} {w.order_ids.length === 1 ? 'delivery' : 'deliveries'} · {new Date(w.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
+                  <div className="muted small">Says paid <b>{formatRupees(w.amount_paise)}</b> for {w.order_ids.length} {w.order_ids.length === 1 ? 'order' : 'orders'} · {new Date(w.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
                 </div>
                 <div className="actions">
                   <button className="primary" onClick={() => reviewPayment(w, true)}>Received {formatRupees(w.amount_paise)}</button>
