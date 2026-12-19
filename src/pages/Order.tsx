@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { errorMessage, supabase } from '../lib/supabase'
 import type { Order, Product, Slot, SlotClosure } from '../lib/types'
@@ -76,6 +77,10 @@ export default function OrderPage() {
   const lastOrder = orders.find(o => o.status !== 'cancelled' && o.order_items.length > 0)
   const total = products.reduce((sum, p) => sum + (qty[p.id] ?? 0) * p.price_paise, 0)
   const itemCount = Object.values(qty).reduce((a, b) => a + b, 0)
+  // Nothing changed since the order was saved: the next step is paying for it.
+  const unchanged = !!existing && !always && (existing.note ?? '') === note.trim() &&
+    products.every(p => (qty[p.id] ?? 0) === (existing.order_items.find(i => i.product_id === p.id)?.quantity ?? 0))
+  const navigate = useNavigate()
 
   function change(productId: number, delta: number) {
     setQty(q => ({ ...q, [productId]: Math.max(0, Math.min(50, (q[productId] ?? 0) + delta)) }))
@@ -119,7 +124,7 @@ export default function OrderPage() {
         kind: 'ok',
         text: payload.length === 0
           ? 'Order cancelled.'
-          : `Order saved for ${formatDay(current.date).toLowerCase()} ${current.slot.name.toLowerCase()}. You can change it until ${formatCutoff(current.cutoff)}. Pay now under My orders, or on delivery.`,
+          : `Order saved for ${formatDay(current.date).toLowerCase()} ${current.slot.name.toLowerCase()}. You can change it until ${formatCutoff(current.cutoff)}. Tap Pay to pay now by UPI, or pay on delivery.`,
       })
       await load()
     }
@@ -235,9 +240,15 @@ export default function OrderPage() {
                 <span className="muted small">{itemCount} {itemCount === 1 ? 'item' : 'items'} · pay now or on delivery</span>
                 <strong>{formatRupees(total)}</strong>
               </div>
-              <button className="primary big" disabled={saving || locked || (itemCount === 0 && !existing)} onClick={() => save(qty)}>
-                {saving ? 'Saving…' : existing ? (itemCount === 0 ? 'Cancel order' : 'Update order') : 'Place order'}
-              </button>
+              {existing && unchanged ? (
+                <button className="primary big" disabled={locked} onClick={() => navigate('/orders')}>
+                  {locked ? 'Paid ✓' : `Pay ${formatRupees(existing.total_paise)} →`}
+                </button>
+              ) : (
+                <button className="primary big" disabled={saving || locked || (itemCount === 0 && !existing)} onClick={() => save(qty)}>
+                  {saving ? 'Saving…' : existing ? (itemCount === 0 ? 'Cancel order' : 'Update order') : 'Place order'}
+                </button>
+              )}
             </div>}
           </div>
         </>
