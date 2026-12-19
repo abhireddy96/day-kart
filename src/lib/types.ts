@@ -53,7 +53,7 @@ export interface Order {
   status: 'placed' | 'delivered' | 'cancelled'
   paid: boolean
   payment_method: 'cash' | 'upi' | null
-  upi_claimed_at: string | null
+  upi_payment_id: number | null
   total_paise: number
   created_at: string
   updated_at: string
@@ -78,6 +78,16 @@ export interface ItemRequest {
   vendor_reply: string | null
   created_at: string
   updated_at: string
+}
+
+export interface UpiPayment {
+  id: number
+  user_id: string
+  amount_paise: number
+  order_ids: number[]
+  status: 'claimed' | 'received' | 'rejected'
+  created_at: string
+  reviewed_at: string | null
 }
 
 export interface PaymentSettings {
