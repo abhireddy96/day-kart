@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Slot } from './types'
 import {
   addDays, cutoffFor, formatRupees, formatTime, groupByBlock, groupProducts, isValidPhone, normalisePhone,
-  openSlotOptions, todayIST,
+  isValidUpiId, openSlotOptions, todayIST, upiLink,
 } from './util'
 
 const morning: Slot = {
@@ -90,5 +90,22 @@ describe('groupProducts', () => {
     expect(groups.map(g => g.category)).toEqual(['Milk', 'Ghee', 'Other'])
     expect(groups[0].items).toHaveLength(1)
     expect(groups[0].items[0].sizes.map(s => s.id)).toEqual([2, 3])
+  })
+})
+
+describe('UPI', () => {
+  it('builds a pay link with amount in rupees', () => {
+    expect(upiLink({ upiId: 'daykart@okaxis', payeeName: 'Day Kart', amountPaise: 10850, note: 'Day Kart B-204' }))
+      .toBe('upi://pay?pa=daykart%40okaxis&pn=Day%20Kart&am=108.50&cu=INR&tn=Day%20Kart%20B-204')
+  })
+  it('leaves out an empty payee name and note', () => {
+    expect(upiLink({ upiId: ' 9876543210@ybl ', amountPaise: 2900 })).toBe('upi://pay?pa=9876543210%40ybl&am=29.00&cu=INR')
+  })
+  it('checks UPI IDs', () => {
+    expect(isValidUpiId('9876543210@ybl')).toBe(true)
+    expect(isValidUpiId('ravi.dairy@oksbi')).toBe(true)
+    expect(isValidUpiId('ravi dairy@oksbi')).toBe(false)
+    expect(isValidUpiId('9876543210')).toBe(false)
+    expect(isValidUpiId('@ybl')).toBe(false)
   })
 })

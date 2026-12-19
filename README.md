@@ -17,7 +17,7 @@ Stack: React + Vite, Supabase (Postgres, auth, row-level security), any static h
 ### 1. Create the Supabase project
 
 1. Sign up at [supabase.com](https://supabase.com) and create a project. Pick the **Mumbai (ap-south-1)** region.
-2. Open **SQL Editor**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it. This creates the tables, the security rules and the two default slots.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it. This creates the tables, the security rules and the two default slots. Then run the other files in `supabase/migrations/` in number order (0002, 0003, 0004…).
 3. Go to **Authentication > Sign In / Providers > Email** and:
    - turn **Confirm email** off (the app uses phone numbers, not real email addresses);
    - leave **Email** sign-in enabled.
@@ -100,3 +100,7 @@ PGHOST=/tmp PGPORT=5432 PGUSER=postgres npm run test:db   # database rules, need
 ```
 
 The database tests load the migration into a throwaway database with a minimal stand-in for Supabase's `auth` schema and check cutoffs, approvals, permissions, pick lists, dues and PIN resets.
+
+## UPI payments
+
+There is no payment gateway and no fee. The vendor saves their UPI ID under **Residents > UPI payments**. Residents then see **Pay with UPI app** on My orders, which opens GPay, PhonePe, Paytm or any UPI app with the vendor's ID and the amount filled in. After paying they tap **I've paid**. The vendor sees the claim under **Residents > Check UPI payments**, checks their UPI app and taps **Received** (or **Not received**, which puts it back to unpaid). A business UPI ID works best, because some apps limit amount-filled payment links to personal IDs.
