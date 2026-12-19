@@ -287,6 +287,10 @@ button.add { min-height: 38px; padding: 0.3rem 1.1rem; color: var(--green); bord
 .upi-pay p { margin: 0; }
 .upi-pay .button.big { width: 100%; min-height: 52px; font-size: 1.02rem; border-radius: 14px;
   background: var(--green); border-color: var(--green); color: #fff; }
+.upi-pay .pay-title { font-weight: 700; }
+.upi-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.upi-pay .button.upi-app { min-height: 48px; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; font-weight: 700; font-size: 0.92rem; text-align: center; }
 .upi-pay button.link { font-weight: 700; display: inline; font-size: inherit; }
 .upi-settings .row { align-items: flex-end; }
 .upi-settings p { margin: 0.3rem 0 0; }

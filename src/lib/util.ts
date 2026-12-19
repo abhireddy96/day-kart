@@ -195,3 +195,30 @@ export function upiLink(opts: { upiId: string; payeeName?: string | null; amount
   // UPI apps expect %20 for spaces, not "+".
   return 'upi://pay?' + params.toString().replace(/\+/g, '%20')
 }
+
+export type UpiApp = 'gpay' | 'phonepe' | 'paytm'
+export const UPI_APPS: { id: UpiApp; name: string }[] = [
+  { id: 'gpay', name: 'GPay' },
+  { id: 'phonepe', name: 'PhonePe' },
+  { id: 'paytm', name: 'Paytm' },
+]
+const ANDROID_PACKAGE: Record<UpiApp, string> = {
+  gpay: 'com.google.android.apps.nbu.paisa.user',
+  phonepe: 'com.phonepe.app',
+  paytm: 'net.one97.paytm',
+}
+const IOS_PREFIX: Record<UpiApp, string> = {
+  gpay: 'gpay://upi/pay?',
+  phonepe: 'phonepe://pay?',
+  paytm: 'paytmmp://pay?',
+}
+
+// The same payment, opened in one chosen app instead of whichever app the
+// phone treats as the default for upi:// links (often WhatsApp).
+// Android: an intent link naming the app's package. iOS: the app's own scheme.
+export function upiAppLink(link: string, app: UpiApp, platform: 'android' | 'ios'): string {
+  const query = link.slice(link.indexOf('?') + 1)
+  return platform === 'android'
+    ? `intent://pay?${query}#Intent;scheme=upi;package=${ANDROID_PACKAGE[app]};end`
+    : IOS_PREFIX[app] + query
+}

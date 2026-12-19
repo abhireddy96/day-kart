@@ -2,9 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { errorMessage, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { Order, PaymentSettings, Product, Slot } from '../lib/types'
-import { productLabel, formatDay, formatRupees, upiLink } from '../lib/util'
+import { productLabel, formatDay, formatRupees, upiAppLink, upiLink, UPI_APPS } from '../lib/util'
 
 interface PayBatch { orderIds: number[]; amountPaise: number }
+const platform: 'android' | 'ios' | 'other' =
+  /android/i.test(navigator.userAgent) ? 'android'
+    : /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios'
+      : 'other'
 const batchKey = (userId: string) => `daykart:upi-batch:${userId}`
 
 function readBatch(userId: string): PayBatch | null {
@@ -105,9 +109,17 @@ export default function MyOrders() {
       {error && <p className="error">{error}</p>}
       {payLink && (
         <div className="card upi-pay">
-          <a className="button primary big" href={payLink} onClick={startPay}>📱 Pay {formatRupees(toPay)} with UPI app</a>
+          <p className="pay-title">Pay {formatRupees(toPay)} with</p>
+          {platform !== 'other' && (
+            <div className="upi-apps">
+              {UPI_APPS.map(a => (
+                <a key={a.id} className="button upi-app" href={upiAppLink(payLink, a.id, platform)} onClick={startPay}>{a.name}</a>
+              ))}
+            </div>
+          )}
+          <a className={platform === 'other' ? 'button primary big' : 'button secondary'} href={payLink} onClick={startPay}>📱 {platform === 'other' ? `Pay ${formatRupees(toPay)} with UPI app` : 'Other UPI app'}</a>
           <p className="muted small">
-            Opens GPay, PhonePe, Paytm or any UPI app. No UPI app on this device? Pay to{' '}
+            No UPI app on this device? Pay to{' '}
             <button type="button" className="link" onClick={copyUpiId}>{upi?.upi_id}</button>
             {copied ? ' (copied)' : ''}.
           </p>
